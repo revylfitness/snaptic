@@ -101,6 +101,12 @@ either can still take Dock Previews out of 0.5.0.
 - **Programmatic `deminiaturize:` activates the app.** On our accessory-policy child, each of the three calls made
   it frontmost until it quit (about 3 s each). Focus went back to the owner's app when the child exited.
 - **Symbolic hotkeys at the time of the run:** ids 1, 2 and 6 were enabled. SLS and CGS agreed on all 256 ids.
+- **The two self-tests on this Mac (MANUAL-CHECKS L1, L2), 2026-11-14, macOS 27.2 (26B123), debug build at 1dce2c1,
+  with the owner's Snaptic quit.** `--selftest-launch`: “ModuleHost built, 5 modules, 0 running”; Dock “live
+  observer=0 clickTap=0 keys=0 panel=0 timers=0 leases=0” and Safe Mode “state=paused observer=no leases=0
+  captures=0”; every window symbol line `available` (the SLS ones resolved by their SLS name); the window and icons
+  poison paths `ok`; the icons shim `available`; the updater gate `notAppBundle`. `--selftest-controls`: “3 Dock verbs,
+  20 command lines in Safe Mode, 10 rows” and no problem lines. Both exited 0.
 
 ## S0-5: symbols, images and probes (27.2)
 

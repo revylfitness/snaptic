@@ -26,8 +26,8 @@ SNAPTIC_SELFTEST_TOKEN="$token" .build/debug/Snaptic --selftest-controls "$dir/t
 
 | # | Check | B | Status | Notes |
 |---|---|---|---|---|
-| L1 | `--selftest-launch` prints “5 modules, 0 running”, the window symbol lines with `available`, and the poison path `ok` | B | Pending | Record in STEP0-NOTES |
-| L2 | `--selftest-controls` prints “3 Dock verbs, 20 command lines in Safe Mode, 10 rows” and no `selftest: dock verbs:` problem | B | Pending | |
+| L1 | `--selftest-launch` prints “5 modules, 0 running”, the window symbol lines with `available`, and the poison path `ok` | B | Pass | macOS 27.2 (26B123), 2026-11-14, at 1dce2c1: all 12 window symbol lines `available`, both poison paths `ok`, the icons shim `available`, Dock Safe Mode `paused` with nothing live. Recorded in STEP0-NOTES |
+| L2 | `--selftest-controls` prints “3 Dock verbs, 20 command lines in Safe Mode, 10 rows” and no `selftest: dock verbs:` problem | B | Pass | macOS 27.2 (26B123), 2026-11-14, at 1dce2c1: the Dock line as expected, no problem lines, exit 0 |
 | S0-15 | Team ids for DockDoor, DockDoor Pro, HyperDock, Dock Mate and DockView 2: download each into its own new, empty folder and run `codesign -dv --verbose=2` on the `.app` without opening it. Then fill `KnownDockTools` and STEP0-NOTES' S0-15 table | | Pending | None is installed on this Mac; until then K1 matches by bundle id only |
 | S0-32 | DockDoor as a black box, best in a separate macOS account: read every setting's default from its Settings UI, quit and remove it. Check each DockDoor value in the guide's Switching from DockDoor table | | Pending | The table was written from the plan only (D1). Its source is never opened |
 | PC-3 | After S0-26's other-app leg, decide: either the 0.5 s bound for minimize and restore notifications counts from the end of the minimize animation (about 0.54 s after the call), or those two keep the 1 s tick | | Pending | The build has the 1 s tick while the panel is up (PLAN §R4, S0-26) |
