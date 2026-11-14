@@ -48,6 +48,7 @@
 - Where Snaptic can’t bring a window forward from another Space, it switches to the app instead, and a card it can’t match to its window offers only **Bring Forward**.
 - A Dock click while another app is becoming active, or one held longer than half a second, does nothing.
 - An app that doesn’t answer in time shows window titles only, for 30 seconds.
+- macOS shows its screen-recording indicator while thumbnails are taken. On macOS 27.2 it stays up to about 12 seconds after a thumbnail of a minimized or other-Space window.
 - Thumbnails of minimized and other-Space windows use a private macOS capture, only on macOS versions it has been checked on; elsewhere they show the last one Snaptic saw, then the app icon.
 - Snaptic is English only.
 
@@ -58,5 +59,5 @@ Dock Previews was built and unit-tested on macOS 27.2. These checks (the manual 
 - The Dock at the bottom, left, and right, hidden automatically and magnified, on several displays; Stage Manager.
 - Sleep, wake, locking, and Dock restarts.
 - Running beside DockDoor and HyperDock, and with VoiceOver.
-- Thumbnails of minimized windows and windows on other Spaces, and the screen-recording indicator, on macOS 14, 15, 26, and 27.
+- Thumbnails of minimized windows and windows on other Spaces on macOS 14, 15, 26, and 27, and the screen-recording indicator on 14, 15, and 26.
 - Keys in previews and Dock click actions.

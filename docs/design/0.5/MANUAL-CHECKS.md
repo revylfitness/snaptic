@@ -56,7 +56,7 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 | S0-16 | VoiceOver through the Dock and into the panel | R | | Pending | |
 | S0-17 | The 15 leg (14 or 26 optional) | R | B | Pending | |
 | S0-18 | Owner pids without Screen Recording | R | B | Pending | |
-| S0-19 | Indicators, reminders or alerts during 50 captures per path | R | B | Pending | Known limitations text, and the thumbnails default, if one shows |
+| S0-19 | Indicators, reminders or alerts during 50 captures per path | R | B | **Pass** | macOS 27.2 (26B123), 2026-11-14: no reminder, alert or notification on either path, so the thumbnails default stays as it is. The screen-recording indicator shows on both, so neither path is quieter and the order stays. Known limitations gained its sentence. Details in STEP0-NOTES |
 | S0-20 | Taps: focus return, ⌥⇥ with both taps, a 30 s Accessibility revoke | R | B | Pending | |
 | S0-21 | 20 diagonal moves to the far card, magnification off and on | R | | Pending | |
 | S0-22 | The pointer on an app's icon while it quits | R | | Pending | |
@@ -132,7 +132,7 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 - **S0-9:** `Permission.inputMonitoring` joins the Permissions rows if the mouse tap needs it.
 - **S0-15:** `KnownDockTools` gains each tool's team id.
 - **S0-32:** the guide's Switching from DockDoor table is corrected wherever DockDoor's real default differs.
-- **M38, S0-5, S0-6, S0-9, S0-19:** each adds its Known limitations sentence if the result calls for it (PLAN §R4,
+- **M38, S0-5, S0-6, S0-9:** each adds its Known limitations sentence if the result calls for it (PLAN §R4,
   D1).
 - **PC-3:** the owner's answer, recorded in PLAN §R4.
 - **Any Fail:** a PLAN §R4 row, and the fix before release when the row is a Blocker.
