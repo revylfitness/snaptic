@@ -576,8 +576,9 @@ as a setting. K2–K4 pin each one in a test.
 6. **Timing rows (Y-14).**
    - A pending show is cancelled when the pointer leaves the Dock zone.
    - A mouse-down on the Dock cancels a pending show.
-   - After a dismiss by click, Esc, Hide or Quit, the same item doesn't show again until the selection changes or
-     the pointer leaves the Dock zone and comes back (G2-1).
+   - After a dismiss by click, Esc, Hide or Quit, the same item doesn't show again until the selection moves to
+     another item or the pointer leaves the Dock zone and comes back (G2-1). A selection of no item keeps the latch:
+     on macOS 27.2 the Dock reports no item while its menu is open and the item again when it closes (§R4, S0-25).
 7. **While the switcher is open (X2-15).** Between `switcherOpened` and `switcherClosed`, selection changes never
    show or swap. The first selection change after it closes is handled normally.
 
@@ -607,7 +608,8 @@ as a setting. K2–K4 pin each one in a test.
 - **Dismiss latch (X-12).** A mouse-down outside the panel (including on the Dock item), the Dock's own menu
   opening, or a drag starting sets the latch.
   - The panel hides (`clickOutside`, `itemClicked` or `dockMenu`).
-  - The latch holds until the selection leaves that item or the pointer leaves the Dock zone.
+  - The latch holds until the selection moves to another item or the pointer leaves the Dock zone. A selection of
+    no item keeps it (§R4, S0-25).
   - An open Dock menu is never covered (S0-25, M36).
 - **Our own menus (X-25).** While the card's or the header's right-click menu is open, every timer pauses. They
   restart from zero when it closes.
@@ -2376,4 +2378,5 @@ changed, and why.
 | R | S0-10 result (owner session Block 1, 27.2): `WindowCatalogRules.effectiveKind` takes a window AX reports as `AXDialog` while it's minimized or its app is hidden as the standard window it was, before the subrole check (§4.8). The switcher, which keeps untitled dialogs, is unchanged. PC-6 (an ordered-out window on a current Space passes the Spaces filter) is open for the owner | On 27.2 AppKit apps (Finder, Catalyst, Calculator, Photos, an iOS app) report `AXDialog` for every minimized window and every window of a hidden app; Chromium, Electron and Java don't. The Dock path leaves out untitled dialogs, so a minimized Photos window (untitled) was dropped |
 | R | S0-2 result (owner session Block 1, 27.2): the “· 2 instances” header (§4.3, A4b) isn't built. Two copies keep the lowest pid until the owner decides PC-5 (map the n-th tile to the n-th copy by launch date, or a Known limitations sentence) | The Dock gives each running copy its own tile, in launch order, with the same `AXURL`; it never merges them into one item |
 | R | S0-25 finding (owner session Block 2, 27.2): `DockObserver` delivers a notification that reads the same Dock item as the last one; it drops only no item after no item. The policy already treats a repeat as a fresh selection, so a latch on the item still holds and a repeat that arrives as the pointer leaves never agrees. `DockPreviewPolicyTests` pins coming back to the same item, the repeat on leaving, and the latch through a repeat | On 27.2 the Dock notifies as the pointer leaves while the item is still selected, then clears the selection about 50 ms later without a notification. Coming back to that item notifies with the same child, which the observer dropped as a duplicate, so the panel never showed again for that item until another was hovered. That broke §4.1 rules 1 and 6 (G2-1) |
+| R | S0-25 finding 2 (owner session Block 2, 27.2): a selection of no item keeps the latch; only another item or the pointer leaving the Dock zone ends it (§4.1 rule 6, §4.2). While latched, the latched item's zone counts as the Dock zone, because a hide empties the session's zone and there's no selection to fall back on. `DockPreviewPolicyTests.testALatchHoldsThroughTheDocksMenu` pins the menu sequence, a small move on the item while nothing is selected, and the other-item end | On 27.2 a right mouse-down (held 300 ms) or a press of about 0.5 s on an item hides the panel by +177 ms, before the Dock's menu appears (+342 ms and +558 ms). The Dock reports no item as its menu opens and the item again when it closes, with the pointer still on it. The empty selection ended the latch, so the panel came back about 0.28 s after the menu closed. The menu notifications themselves are unsupported (-25207), the known limitation in the S0-25 row |
 | S0-5, PC-4 | §4.12 step 4: the AX and Spaces probe window's collection behaviour is `[.transient, .ignoresCycle]` instead of normal (`.managed`). The window is otherwise unchanged (64 × 64, borderless, `.none`, ordered in off screen only while a probe holds it). §5's S0-5 answer (the probes that need the window become presence-only) is kept in reserve, for a tile on 15. No S0-5 Known limitations sentence while `.transient` passes | S0-5a (owner session Block 1, 27.2, 2026-11-14): Mission Control lays out the `.managed` window as a 19 × 19 tile though its frame is on no display, and App Exposé shows it with Snaptic frontmost. A `.transient` window keeps both probes' results (a Space, and `_AXUIElementGetWindow` returning its number) and is off screen in Mission Control and, retested 2026-11-17 with the harness frontmost, in App Exposé. The owner chose this over presence-only, which would drop both probes' checks |

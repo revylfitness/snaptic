@@ -311,7 +311,7 @@ package struct DockPreviewPolicy: Sendable {
     package var pendingPID: Int32? { candidate?.selection.pid }
     /// Nothing shows until the pointer moves 8 pt or the selection empties.
     package var isLockedOut: Bool { lockedOut }
-    /// The latch: this item doesn't show again until the selection leaves it or the pointer leaves the zone.
+    /// The latch: this item doesn't show again until the selection moves to another item or the pointer leaves the zone.
     package var latchedItem: DockSelection? { blockedItem }
     package var keysEngagedNow: Bool { keysEngaged }
 
@@ -428,7 +428,9 @@ package struct DockPreviewPolicy: Sendable {
             addZone(new)
         }
         guard pause == nil, !switcherOpen else { return }
-        if let b = blockedItem, !(new.map { b.sameItem(as: $0) } ?? false) { blockedItem = nil }
+        // Only another item ends the latch. No item keeps it: on macOS 27.2 the Dock reports no item while its menu
+        // is open and the item again when the menu closes, with the pointer still on it (§R4, S0-25).
+        if let b = blockedItem, let new, !b.sameItem(as: new) { blockedItem = nil }
         guard let new, new.showsPanel else {
             if new == nil { clearLockout() }
             dropCandidate(now, &out)
@@ -651,8 +653,8 @@ package struct DockPreviewPolicy: Sendable {
         due(now, &out)
     }
 
-    /// The latch (§4.2): hides with `reason` and holds the item until the selection leaves it or the pointer leaves
-    /// the Dock zone. A pending show is cancelled.
+    /// The latch (§4.2): hides with `reason` and holds the item until the selection moves to another item or the
+    /// pointer leaves the Dock zone. A selection of no item keeps it. A pending show is cancelled.
     private mutating func latch(_ reason: DockDismissReason, item: DockSelection?, _ out: inout [DockCommand]) {
         if let s = shown {
             blockedItem = item ?? s.selection
@@ -780,7 +782,10 @@ package struct DockPreviewPolicy: Sendable {
 
     private func zoneContains(_ p: DockPoint) -> Bool {
         if zone.contains(where: { $0.contains(p) }) { return true }
-        for s in [selection, shown?.selection].compactMap({ $0 }) where geometry.zone(s).contains(where: { $0.contains(p) }) {
+        // The latched item's zone counts too: a hide empties the session's zone, and while the Dock's menu is open
+        // there's no selection, so a small move on the item would otherwise read as leaving (§R4, S0-25).
+        for s in [selection, shown?.selection, blockedItem].compactMap({ $0 })
+        where geometry.zone(s).contains(where: { $0.contains(p) }) {
             return true
         }
         return false

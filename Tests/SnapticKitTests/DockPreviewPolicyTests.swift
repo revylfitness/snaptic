@@ -523,6 +523,42 @@ final class DockPreviewPolicyTests: XCTestCase {
         XCTAssertEqual(r.shows.map { $0.pid }, [pid(9), pid(9)])
     }
 
+    /// S0-25 on macOS 27.2: a right mouse-down or a long press opens the Dock's menu. The Dock reports no item while
+    /// the menu is open and the item again when it closes, with the pointer still on it. The latch holds through
+    /// both, and through a small move on the item while nothing is selected; leaving the zone ends it, and another
+    /// item does too.
+    func testALatchHoldsThroughTheDocksMenu() {
+        var r = DockRig()
+        r.showApp(9, at: 1.0)
+        r.send(.mouseDownOnItem(app(9)), at: 1.5)
+        XCTAssertEqual(r.hides, [.itemClicked])
+        r.send(.selectionChanged(nil), at: 1.51)
+        XCTAssertEqual(r.policy.latchedItem?.pid, pid(9))
+        r.send(.pointerMoved(DockPoint(x: centre(9).x + 3, y: centre(9).y + 2)), at: 2.0)
+        XCTAssertEqual(r.policy.latchedItem?.pid, pid(9))
+        r.send(.pointerMoved(centre(9)), at: 2.5)
+        r.send(.selectionChanged(app(9)), at: 2.5)
+        r.run(to: 3.5)
+        XCTAssertEqual(r.shows.count, 1)
+        XCTAssertEqual(r.policy.latchedItem?.pid, pid(9))
+        XCTAssertEqual(r.lastWatch, true)
+        r.send(.pointerMoved(away), at: 4)
+        XCTAssertNil(r.policy.latchedItem)
+        r.send(.selectionChanged(app(9)), at: 5)
+        r.send(.pointerMoved(centre(9)), at: 5)
+        r.run(to: 5.3)
+        XCTAssertEqual(r.shows.map { $0.pid }, [pid(9), pid(9)])
+
+        var other = DockRig()
+        other.showApp(9, at: 1.0)
+        other.send(.mouseDownOnItem(app(9)), at: 1.5)
+        other.send(.selectionChanged(nil), at: 1.51)
+        other.hover(10, at: 2)
+        XCTAssertNil(other.policy.latchedItem)
+        other.run(to: 2.3)
+        XCTAssertEqual(other.shows.map { $0.pid }, [pid(9), pid(10)])
+    }
+
     /// Y-14: a mouse-down on the Dock cancels a pending show, and the next item starts its own delay.
     func testAMouseDownOnTheDockCancelsAPendingShow() {
         var r = DockRig()
