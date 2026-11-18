@@ -33,6 +33,7 @@ SNAPTIC_SELFTEST_TOKEN="$token" .build/debug/Snaptic --selftest-controls "$dir/t
 | PC-3 | Decide: either the 0.5 s bound for minimize and restore notifications counts from the end of the minimize animation (about 0.54 s after the call), or those two keep the 1 s tick | | Pending | The build has the 1 s tick while the panel is up (PLAN §R4, S0-26). The other-app leg ran 2026-11-17: 546–631 ms in all five apps |
 | PC-5 | Two copies of one app get one Dock tile each, in launch order, with the same URL. Decide: the n-th tile maps to the n-th copy by launch date, or keep the lowest pid (every tile shows the first copy's windows) and add a Known limitations sentence | | Pending | S0-2, 2026-11-17. The build has the lowest pid. Details in STEP0-NOTES |
 | PC-6 | An ordered-out window on a current Space reports that Space, so it's listed as “Window on another Space”. Decide: (a) drop CG-only windows whose Spaces are all Spaces that on-screen windows report (no new symbol); (b) a new private read of each display's current Space; (c) a Known limitations sentence | | Pending | S0-10, 2026-11-17: 1 of 14 such windows (an untitled one, capture blank). Then Block 4's other-Space leg checks a real one stays listed |
+| PC-7 | One fast move of 20 that started flat toward the panel swapped to the next tile. Decide: (A) keep the swap-intent rule and accept it; (B) a 60 ms swap dwell, so sliding along the Dock swaps 60 ms later | | Pending | S0-21, 2026-11-18, magnification off: 19 of 20. The build has (A). Details in STEP0-NOTES |
 
 ## S0 rows carried to R (STEP0-NOTES)
 
@@ -46,10 +47,10 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 | S0-3 | `killall Dock` ×10, sleep, lock, fast user switching, display changes | R | B | Pending | |
 | S0-4 | Our window on another Space and full screen; a 5K display; no Screen Recording. 15 leg | R for 15 | B | Pending | |
 | S0-5 | (a) a probe tile in Mission Control or App Exposé; (b) a symbolic hotkey round trip across a logout. 15 leg | R for 15 | B | Pending | (a) on macOS 27.2, 2026-11-14: **Fail** for the plan's `.managed` window (a tile in Mission Control, and in App Exposé with Snaptic frontmost); fixed by PC-4 (`.transient`), which passes both (App Exposé retest 2026-11-17). Left: (b), and the 15 leg (Mission Control and App Exposé too). Details in STEP0-NOTES |
-| S0-6 | A test panel over the Dock, a full-screen app's Dock and two Spaces; focus never moves | R | B | Pending | Known limitations text if focus moves |
+| S0-6 | A test panel over the Dock, a full-screen app's Dock and two Spaces; focus never moves | R | B | Pending | macOS 27.2, 2026-11-18: over the Dock, `.statusBar` (25) is above the Dock's window and its name label and below its menu (101), and focus never moved (**Pass**). Left: a full-screen app's Dock and two Spaces (Block 4); Known limitations text if focus moves there |
 | S0-7 | Auto-hide delays and `largesize` 128 | R | B | Pending | |
 | S0-8 | 10 min idle (the display sleeps), then 50 raises | R | B | Pending | |
-| S0-9 | A listen-only mouse tap; 200 Dock clicks; Secure Event Input; windowless apps' reopen | R | | Pending | `Permission.inputMonitoring` and a Known limitations text wait on this |
+| S0-9 | A listen-only mouse tap; 200 Dock clicks; Secure Event Input; windowless apps' reopen | R | | Pending | macOS 27.2, 2026-11-18: 210 clicks (plain, under load, Secure Event Input), 0 wrong-app hides and no flicker (**Pass**); activation order recorded for K3 (the Dock activates on the mouse-up). Left: Safari, Terminal and Finder reopen, and the TCC service (this host has both grants), which `Permission.inputMonitoring` and a Known limitations text wait on |
 | S0-10 | Minimized, hidden, other-Space, full-screen and tabbed windows per app class; recapture after wake; Sidecar | R | B | Pending | macOS 27.2, 2026-11-17: minimized, hidden, tabs (Finder, Terminal) and odd apps recorded. Found and fixed: minimized or hidden AppKit windows report `AXDialog`, and the Dock dropped an untitled one (PLAN §R4). Open: PC-6. Left: other Space and full screen (Block 4), recapture after wake (Block 6), Sidecar |
 | S0-11 | Stage Manager with two stages | R | | Pending | |
 | S0-12 | The Dock on the 2x display; the built-in display above the main one | R | B | Pending | macOS 27.2, 2026-11-17: the Dock on the built-in 2x display converts to the right screen and back (**Pass**). Left: the display-above leg (Block 4) |
@@ -59,17 +60,17 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 | S0-17 | The 15 leg (14 or 26 optional) | R | B | Pending | |
 | S0-18 | Owner pids without Screen Recording | R | B | Pending | |
 | S0-19 | Indicators, reminders or alerts during 50 captures per path | R | B | **Pass** | macOS 27.2 (26B123), 2026-11-14: no reminder, alert or notification on either path, so the thumbnails default stays as it is. The screen-recording indicator shows on both, so neither path is quieter and the order stays. Known limitations gained its sentence. Details in STEP0-NOTES |
-| S0-20 | Taps: focus return, ⌥⇥ with both taps, a 30 s Accessibility revoke | R | B | Pending | |
-| S0-21 | 20 diagonal moves to the far card, magnification off and on | R | | Pending | |
-| S0-22 | The pointer on an app's icon while it quits | R | | Pending | |
+| S0-20 | Taps: focus return, ⌥⇥ with both taps, a 30 s Accessibility revoke | R | B | Pending | macOS 27.2, 2026-11-18: (a) a key panel gets keys and focus returns, but becoming key activates the app, so the keys tap stays; (b) **Pass**: arrows reach the switcher while the Dock keys tap stands aside, as built. Left: (c) (Block 5) |
+| S0-21 | 20 diagonal moves to the far card, magnification off and on | R | | Fail | macOS 27.2, 2026-11-18, magnification off: 19 of 20 (one fast, flat start swapped to the next tile); PC-7. Left: magnification on (Block 3) |
+| S0-22 | The pointer on an app's icon while it quits | R | | Pass | macOS 27.2, 2026-11-18: the quit tile shrinks in place over about 540 ms, the tiles after it move half a tile, and the Dock sends no new selection while the pointer is still; `appTerminated` and the 8-pt lockout cover it |
 | S0-23 | Reads without Screen Recording; an untitled other-Space window; a 50–100 window app | R | B | Pending | |
-| S0-24 | Whether a `.none` panel appears in a screen share. 15 leg | R for 15 | | Pending | |
-| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | |
+| S0-24 | Whether a `.none` panel appears in a screen share. 15 leg | R for 15 | | Pending | macOS 27.2, 2026-11-18: SCK and `screencapture` leave the `.none` panel out (a `.readOnly` control is captured), so no Known limitations text for 27.2. Left: 15, and optionally QuickTime or a meeting |
+| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | macOS 27.2, 2026-11-18: **Fail, fixed** (PLAN §R4): the panel came back after the Dock's menu closed, and didn't show again for an item the pointer came back to. The menu is never covered; the Dock's menu notifications never arrive (Known limitation). Left: recheck the right-click and the press with a rebuilt app; 15 |
 | S0-26 | Window notifications from Safari, Chrome, an Electron app, Finder and Terminal | R | B | Fail | macOS 27.2, 2026-11-17 (a Chromium-based browser for Chrome): created, title changed and destroyed within 0.5 s in every app; miniaturized and deminiaturized 546–631 ms in every app. The row's answer, the 1 s tick, is in the build (PLAN §R4). Then PC-3 |
-| S0-27 | 10 raises of other apps' windows, one on another Space | R | | Pending | |
+| S0-27 | 10 raises of other apps' windows, one on another Space | R | | Pending | macOS 27.2, 2026-11-18: 30 of 30 raises from the non-activating panel, 10 each with activate, `yieldActivation` + `activateFrom`, and `AXFrontmost` (**Pass**). Left: another Space (Block 4) |
 | S0-28 | A 1 kHz mouse over the panel | R | | Pending | Needs the hardware |
 | S0-29 | One `SLPSPostEventRecordTo` raise with Accessibility off | R | B | Pending | |
-| S0-30 | A card click on 27.2 and on 26.3+ | R | B | Pending | 26.3+ needs another Mac |
+| S0-30 | A card click on 27.2 and on 26.3+ | R | B | Pending | macOS 27.2, 2026-11-18: the first click acts with the product's settings (**Pass**). 26.3+ needs another Mac |
 | S0-31 | 8 h soak of the R build: sleep and wake, light and dark, a display change, a screen share, full screen in and out, an app hung across sleep | R | B | Pending | Unattended |
 
 ## M1–M50
