@@ -43,7 +43,7 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 | S0-2 | Hover with the Dock bottom, left and right, magnification, auto-hide, two copies of one app, a translocated app. 15 leg | R for 15 | B | Pending | The “· 2 instances” header waits on this |
 | S0-3 | `killall Dock` ×10, sleep, lock, fast user switching, display changes | R | B | Pending | |
 | S0-4 | Our window on another Space and full screen; a 5K display; no Screen Recording. 15 leg | R for 15 | B | Pending | |
-| S0-5 | (a) a probe tile in Mission Control or App Exposé; (b) a symbolic hotkey round trip across a logout. 15 leg | R for 15 | B | Pending | (a) on macOS 27.2, 2026-11-17: **Fail** for the plan's `.managed` window (a tile in Mission Control, and in App Exposé with Snaptic frontmost); fixed by PC-4 (`.transient`), which passes Mission Control. Left: App Exposé with the `.transient` window, (b), and the 15 leg (Mission Control too). Details in STEP0-NOTES |
+| S0-5 | (a) a probe tile in Mission Control or App Exposé; (b) a symbolic hotkey round trip across a logout. 15 leg | R for 15 | B | Pending | (a) on macOS 27.2, 2026-11-14: **Fail** for the plan's `.managed` window (a tile in Mission Control, and in App Exposé with Snaptic frontmost); fixed by PC-4 (`.transient`), which passes both (App Exposé retest 2026-11-17). Left: (b), and the 15 leg (Mission Control and App Exposé too). Details in STEP0-NOTES |
 | S0-6 | A test panel over the Dock, a full-screen app's Dock and two Spaces; focus never moves | R | B | Pending | Known limitations text if focus moves |
 | S0-7 | Auto-hide delays and `largesize` 128 | R | B | Pending | |
 | S0-8 | 10 min idle (the display sleeps), then 50 raises | R | B | Pending | |
@@ -135,6 +135,6 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 - **M38, S0-5, S0-6, S0-9:** each adds its Known limitations sentence if the result calls for it (PLAN §R4,
   D1).
 - **PC-3:** the owner's answer, recorded in PLAN §R4.
-- **PC-4:** if the `.transient` probe window shows a tile in App Exposé or on 15, the AX and Spaces probes become
-  presence-only (PLAN §5's S0-5 answer) and the window goes.
+- **PC-4:** if the `.transient` probe window shows a tile in Mission Control or App Exposé on 15, the AX and Spaces
+  probes become presence-only (PLAN §5's S0-5 answer) and the window goes.
 - **Any Fail:** a PLAN §R4 row, and the fix before release when the row is a Blocker.
