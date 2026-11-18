@@ -391,6 +391,14 @@ package enum WindowCatalogRules {
         }
     }
 
+    /// The kind the subrole check uses. On macOS 27.2, AppKit reports `AXDialog` for every window that is minimized
+    /// or whose app is hidden (S0-10: Finder, Catalyst, Calculator, Photos, an iOS app and other AppKit apps;
+    /// Chromium, Electron and Java keep `AXStandardWindow`). Such a dialog is taken as the standard window it was, so a
+    /// minimized untitled window (Photos) stays listed.
+    package static func effectiveKind(_ w: CatalogWindow) -> CatalogWindowKind {
+        w.kind == .dialog && (w.minimized || w.hidden) ? .standard : w.kind
+    }
+
     /// Anything narrower or shorter than `minimum` is left out.
     package static func sizeLeftOut(width: Double, height: Double, minimum: Double) -> CatalogLeftOut? {
         width >= minimum && height >= minimum ? nil : .tooSmall
@@ -408,7 +416,7 @@ package enum WindowCatalogRules {
         if w.layer < 0 { return out(.desktop) }
 
         if w.hasAXElement {
-            if let reason = kindLeftOut(w.kind, hasTitle: w.hasTitle, options: options) { return out(reason) }
+            if let reason = kindLeftOut(effectiveKind(w), hasTitle: w.hasTitle, options: options) { return out(reason) }
             if let reason = sizeLeftOut(width: w.bounds.width, height: w.bounds.height, minimum: options.minAXSide) {
                 return out(reason)
             }

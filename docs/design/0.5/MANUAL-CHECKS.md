@@ -30,7 +30,9 @@ SNAPTIC_SELFTEST_TOKEN="$token" .build/debug/Snaptic --selftest-controls "$dir/t
 | L2 | `--selftest-controls` prints “3 Dock verbs, 20 command lines in Safe Mode, 10 rows” and no `selftest: dock verbs:` problem | B | Pass | macOS 27.2 (26B123), 2026-11-14, at 1dce2c1: the Dock line as expected, no problem lines, exit 0 |
 | S0-15 | Team ids for DockDoor, DockDoor Pro, HyperDock, Dock Mate and DockView 2: download each into its own new, empty folder and run `codesign -dv --verbose=2` on the `.app` without opening it. Then fill `KnownDockTools` and STEP0-NOTES' S0-15 table | | Pending | None is installed on this Mac; until then K1 matches by bundle id only |
 | S0-32 | DockDoor as a black box, best in a separate macOS account: read every setting's default from its Settings UI, quit and remove it. Check each DockDoor value in the guide's Switching from DockDoor table | | Pending | The table was written from the plan only (D1). Its source is never opened |
-| PC-3 | After S0-26's other-app leg, decide: either the 0.5 s bound for minimize and restore notifications counts from the end of the minimize animation (about 0.54 s after the call), or those two keep the 1 s tick | | Pending | The build has the 1 s tick while the panel is up (PLAN §R4, S0-26) |
+| PC-3 | Decide: either the 0.5 s bound for minimize and restore notifications counts from the end of the minimize animation (about 0.54 s after the call), or those two keep the 1 s tick | | Pending | The build has the 1 s tick while the panel is up (PLAN §R4, S0-26). The other-app leg ran 2026-11-17: 546–631 ms in all five apps |
+| PC-5 | Two copies of one app get one Dock tile each, in launch order, with the same URL. Decide: the n-th tile maps to the n-th copy by launch date, or keep the lowest pid (every tile shows the first copy's windows) and add a Known limitations sentence | | Pending | S0-2, 2026-11-17. The build has the lowest pid. Details in STEP0-NOTES |
+| PC-6 | An ordered-out window on a current Space reports that Space, so it's listed as “Window on another Space”. Decide: (a) drop CG-only windows whose Spaces are all Spaces that on-screen windows report (no new symbol); (b) a new private read of each display's current Space; (c) a Known limitations sentence | | Pending | S0-10, 2026-11-17: 1 of 14 such windows (an untitled one, capture blank). Then Block 4's other-Space leg checks a real one stays listed |
 
 ## S0 rows carried to R (STEP0-NOTES)
 
@@ -40,7 +42,7 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 | # | What it needs | Gates | B | Status | Notes |
 |---|---|---|---|---|---|
 | S0-1 | (a) the 15 leg; (b) a folder and a web link in the Dock | R for (a) | B | Pending | |
-| S0-2 | Hover with the Dock bottom, left and right, magnification, auto-hide, two copies of one app, a translocated app. 15 leg | R for 15 | B | Pending | The “· 2 instances” header waits on this |
+| S0-2 | Hover with the Dock bottom, left and right, magnification, auto-hide, two copies of one app, a translocated app. 15 leg | R for 15 | B | Pending | macOS 27.2, 2026-11-17: bottom **Pass** (27 of 27 tiles, p95 6.1 ms against 50 ms). Two copies get separate tiles, so the “· 2 instances” header isn't built; PC-5. Left: left, right, magnification, auto-hide (Block 3), translocation, 15 |
 | S0-3 | `killall Dock` ×10, sleep, lock, fast user switching, display changes | R | B | Pending | |
 | S0-4 | Our window on another Space and full screen; a 5K display; no Screen Recording. 15 leg | R for 15 | B | Pending | |
 | S0-5 | (a) a probe tile in Mission Control or App Exposé; (b) a symbolic hotkey round trip across a logout. 15 leg | R for 15 | B | Pending | (a) on macOS 27.2, 2026-11-14: **Fail** for the plan's `.managed` window (a tile in Mission Control, and in App Exposé with Snaptic frontmost); fixed by PC-4 (`.transient`), which passes both (App Exposé retest 2026-11-17). Left: (b), and the 15 leg (Mission Control and App Exposé too). Details in STEP0-NOTES |
@@ -48,11 +50,11 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 | S0-7 | Auto-hide delays and `largesize` 128 | R | B | Pending | |
 | S0-8 | 10 min idle (the display sleeps), then 50 raises | R | B | Pending | |
 | S0-9 | A listen-only mouse tap; 200 Dock clicks; Secure Event Input; windowless apps' reopen | R | | Pending | `Permission.inputMonitoring` and a Known limitations text wait on this |
-| S0-10 | Minimized, hidden, other-Space, full-screen and tabbed windows per app class; recapture after wake; Sidecar | R | B | Pending | |
+| S0-10 | Minimized, hidden, other-Space, full-screen and tabbed windows per app class; recapture after wake; Sidecar | R | B | Pending | macOS 27.2, 2026-11-17: minimized, hidden, tabs (Finder, Terminal) and odd apps recorded. Found and fixed: minimized or hidden AppKit windows report `AXDialog`, and the Dock dropped an untitled one (PLAN §R4). Open: PC-6. Left: other Space and full screen (Block 4), recapture after wake (Block 6), Sidecar |
 | S0-11 | Stage Manager with two stages | R | | Pending | |
-| S0-12 | The Dock on the 2x display; the built-in display above the main one | R | B | Pending | |
+| S0-12 | The Dock on the 2x display; the built-in display above the main one | R | B | Pending | macOS 27.2, 2026-11-17: the Dock on the built-in 2x display converts to the right screen and back (**Pass**). Left: the display-above leg (Block 4) |
 | S0-13 | Mission Control, App Exposé, Launchpad, Spotlight and Stage Manager while hovering | R | B | Pending | |
-| S0-14 | 20 icons in 2 s; reads during Mission Control, a bounce and magnification | R | B | Pending | |
+| S0-14 | 20 icons in 2 s; reads during Mission Control, a bounce and magnification | R | B | Pending | macOS 27.2, 2026-11-17: hover-20 (20 of 20, p95 7.4 ms), Mission Control, App Exposé and a bounce **Pass**: reads stay off main, and main's lateness is the same with the reader off. Left: magnification (Block 3) |
 | S0-16 | VoiceOver through the Dock and into the panel | R | | Pending | |
 | S0-17 | The 15 leg (14 or 26 optional) | R | B | Pending | |
 | S0-18 | Owner pids without Screen Recording | R | B | Pending | |
@@ -63,7 +65,7 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 | S0-23 | Reads without Screen Recording; an untitled other-Space window; a 50–100 window app | R | B | Pending | |
 | S0-24 | Whether a `.none` panel appears in a screen share. 15 leg | R for 15 | | Pending | |
 | S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | |
-| S0-26 | Window notifications from Safari, Chrome, an Electron app, Finder and Terminal | R | B | Pending | Then PC-3 |
+| S0-26 | Window notifications from Safari, Chrome, an Electron app, Finder and Terminal | R | B | Fail | macOS 27.2, 2026-11-17 (a Chromium-based browser for Chrome): created, title changed and destroyed within 0.5 s in every app; miniaturized and deminiaturized 546–631 ms in every app. The row's answer, the 1 s tick, is in the build (PLAN §R4). Then PC-3 |
 | S0-27 | 10 raises of other apps' windows, one on another Space | R | | Pending | |
 | S0-28 | A 1 kHz mouse over the panel | R | | Pending | Needs the hardware |
 | S0-29 | One `SLPSPostEventRecordTo` raise with Accessibility off | R | B | Pending | |
@@ -127,14 +129,15 @@ elsewhere. Each block ends with its own restore. The full steps are in its **Car
 
 ## What a result changes
 
-- **S0-2:** the panel header gains “· 2 instances” for an app with two copies running, if the Dock reports them
-  as one item.
+- **S0-2:** the Dock gives each copy its own tile (2026-11-17), so the “· 2 instances” header isn't built. Which
+  copy a tile shows is PC-5.
 - **S0-9:** `Permission.inputMonitoring` joins the Permissions rows if the mouse tap needs it.
 - **S0-15:** `KnownDockTools` gains each tool's team id.
 - **S0-32:** the guide's Switching from DockDoor table is corrected wherever DockDoor's real default differs.
 - **M38, S0-5, S0-6, S0-9:** each adds its Known limitations sentence if the result calls for it (PLAN §R4,
   D1).
-- **PC-3:** the owner's answer, recorded in PLAN §R4.
+- **PC-3, PC-5, PC-6:** the owner's answer, recorded in PLAN §R4, plus the code change when PC-5 takes the
+  launch-date mapping or PC-6 takes (a) or (b).
 - **PC-4:** if the `.transient` probe window shows a tile in Mission Control or App Exposé on 15, the AX and Spaces
   probes become presence-only (PLAN §5's S0-5 answer) and the window goes.
 - **Any Fail:** a PLAN §R4 row, and the fix before release when the row is a Blocker.

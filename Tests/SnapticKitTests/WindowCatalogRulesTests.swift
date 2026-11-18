@@ -115,6 +115,18 @@ final class WindowCatalogRulesTests: XCTestCase {
         XCTAssertNil(WindowCatalogRules.kindLeftOut(.dialog, hasTitle: nil, options: .dock), "title not read yet")
     }
 
+    func testAMinimizedOrHiddenDialogIsTakenAsTheStandardWindowItWas() {
+        // S0-10 on macOS 27.2: AppKit reports `AXDialog` once a window is minimized or its app is hidden.
+        let minimized = ax(1, hasTitle: false, minimized: true, onScreen: false, kind: .dialog)
+        let hidden = ax(2, hasTitle: false, hidden: true, onScreen: false, kind: .dialog)
+        for w in [minimized, hidden] {
+            XCTAssertNil(leftOut(w), "untitled, \(w.id)")
+            XCTAssertEqual(WindowCatalogRules.effectiveKind(w), .standard)
+        }
+        XCTAssertEqual(leftOut(ax(3, hasTitle: false, kind: .dialog)), .untitledDialog, "an on-screen dialog is still one")
+        XCTAssertEqual(leftOut(ax(4, minimized: true, onScreen: false, kind: .floating)), .kind, "only dialogs")
+    }
+
     func testAnythingUnder100PointsIsLeftOutOfTheDock() {
         XCTAssertNil(leftOut(ax(1, bounds: DockRect(x: 0, y: 0, width: 100, height: 100))))
         XCTAssertEqual(leftOut(ax(1, bounds: DockRect(x: 0, y: 0, width: 99.5, height: 600))), .tooSmall)
