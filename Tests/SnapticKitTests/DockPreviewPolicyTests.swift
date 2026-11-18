@@ -286,6 +286,47 @@ final class DockPreviewPolicyTests: XCTestCase {
         XCTAssertTrue(r.shows.isEmpty)
     }
 
+    // MARK: The same item again (§4.1 rules 1 and 6, G2-1)
+
+    // macOS 27.2's Dock notifies as the pointer leaves while the item is still selected, then clears the selection
+    // without a notification; coming back to the item notifies with the same item. The observer delivers each
+    // repeat, and no nil comes between them. With the watch off, the controller's seed read of the pointer follows
+    // the selection.
+
+    func testComingBackToTheSameItemShowsAgain() {
+        var r = DockRig()
+        r.showApp(9, at: 1.0)
+        r.send(.pointerMoved(away), at: 1.5)
+        r.send(.selectionChanged(app(9)), at: 1.5)
+        r.run(to: 3)
+        XCTAssertEqual(r.hides, [.left])
+        XCTAssertEqual(r.shows.count, 1)
+        XCTAssertEqual(r.lastWatch, false)
+        r.send(.selectionChanged(app(9)), at: 3)
+        r.send(.pointerMoved(centre(9)), at: 3)
+        r.run(to: 3.3)
+        XCTAssertEqual(r.shows.map { $0.pid }, [pid(9), pid(9)])
+        XCTAssertEqual(r.shows.last?.at ?? 0, 3.2, accuracy: 1e-9)
+    }
+
+    /// The repeat that comes as the pointer leaves never agrees, so only the return shows.
+    func testARepeatAsThePointerLeavesNeverShows() {
+        var r = DockRig()
+        r.hover(9, at: 1.0)
+        r.send(.pointerMoved(DockPoint(x: 608, y: 300)), at: 1.1)
+        r.send(.selectionChanged(app(9)), at: 1.1)
+        XCTAssertEqual(r.policy.pendingPID, pid(9))
+        r.run(to: 1.61)
+        XCTAssertNil(r.policy.pendingPID)
+        r.run(to: 3)
+        XCTAssertTrue(r.shows.isEmpty)
+        XCTAssertEqual(r.lastWatch, false)
+        r.send(.selectionChanged(app(9)), at: 3)
+        r.send(.pointerMoved(centre(9)), at: 3)
+        r.run(to: 3.3)
+        XCTAssertEqual(r.shows.map { $0.pid }, [pid(9)])
+    }
+
     // MARK: Swap intent (S0-21, X2-23)
 
     func testDiagonalsIntoThePanelNeverSwap() {
@@ -459,6 +500,27 @@ final class DockPreviewPolicyTests: XCTestCase {
         drag.send(.dragStarted, at: 1.5)
         XCTAssertEqual(drag.hides, [.clickOutside])
         XCTAssertEqual(drag.policy.latchedItem?.pid, pid(9))
+    }
+
+    /// G2-1 with macOS 27.2's repeats: the latch holds through a repeat on the item, and after the pointer leaves
+    /// the Dock zone and comes back, the repeat shows.
+    func testALatchHoldsThroughARepeatUntilThePointerLeaves() {
+        var r = DockRig()
+        r.showApp(9, at: 1.0)
+        r.send(.mouseDownOnItem(app(9)), at: 1.5)
+        r.send(.selectionChanged(app(9)), at: 1.6)
+        r.run(to: 2.5)
+        XCTAssertEqual(r.shows.count, 1)
+        XCTAssertEqual(r.policy.latchedItem?.pid, pid(9))
+        r.send(.pointerMoved(away), at: 3)
+        r.send(.selectionChanged(app(9)), at: 3)
+        XCTAssertNil(r.policy.latchedItem)
+        r.run(to: 4)
+        XCTAssertEqual(r.shows.count, 1)
+        r.send(.selectionChanged(app(9)), at: 5)
+        r.send(.pointerMoved(centre(9)), at: 5)
+        r.run(to: 5.3)
+        XCTAssertEqual(r.shows.map { $0.pid }, [pid(9), pid(9)])
     }
 
     /// Y-14: a mouse-down on the Dock cancels a pending show, and the next item starts its own delay.

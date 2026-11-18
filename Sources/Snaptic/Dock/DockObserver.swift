@@ -561,15 +561,18 @@ private final class DockObserverSession: @unchecked Sendable {
         }
         switch reader.selectedChild() {
         case .value(let child):
-            guard !Self.same(child, lastNotified) else {
-                retriedAfterTimeout = false
-                return
-            }
             guard let child else {
+                retriedAfterTimeout = false
+                guard lastNotified != nil else { return }
                 lastNotified = nil
                 publish(nil)
                 return
             }
+            // The same item notified again is delivered, not dropped (§4.1 rules 1 and 6, G2-1). On macOS 27.2 the
+            // Dock notifies as the pointer leaves while the item is still selected, then clears the selection
+            // without a notification; coming back to that item notifies with the same child. The policy reads a
+            // repeat as a fresh selection: a latch on the item still holds, and a repeat that arrives as the
+            // pointer leaves never agrees with it.
             switch reader.selection(of: child, apps: apps, primaryHeight: primaryHeight, now: Self.now) {
             case .value(let selection):
                 lastNotified = child
