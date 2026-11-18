@@ -955,13 +955,15 @@ private enum ProbeWindows {
     }
 
     /// The AX and Spaces probes' window: ordered in off screen while a probe holds it. Returns its number.
+    /// `.transient` keeps it out of Mission Control, which lays out a `.managed` window even off screen (S0-5a, PC-4);
+    /// it still has a Space and an AX window, so both probes keep their checks.
     static func acquire() -> Int {
         let side = CGFloat(CapturePattern.side)
         let union = NSScreen.screens.reduce(NSRect.zero) { $0.union($1.frame) }
         let frame = NSRect(x: union.maxX + 200, y: union.maxY + 200, width: side, height: side)
         let window = spacesWindow ?? borderless(frame)
         if spacesWindow == nil {
-            window.collectionBehavior = [.managed, .ignoresCycle]
+            window.collectionBehavior = [.transient, .ignoresCycle]
             window.sharingType = .none
             spacesWindow = window
         }

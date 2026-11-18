@@ -26,7 +26,7 @@ with the item it gates, and grouped under **Owner session**.
 | S0-2 | Needs hover, orientations, magnification and auto-hide. | Carried |
 | S0-3 | Needs `killall Dock`, sleep, lock, fast user switching and display changes. | Carried |
 | S0-4 | Our patterned window: signature **0.00 %** on screen at 1x (128 × 128) and 2x (256 × 256), app hidden, ordered out without animation, and never ordered in; **0.30 %** minimized (titled, 256 × 256). **Off screen (frame outside every display): NULL** for every option, including after being on screen. `sharingType = .none`: NULL everywhere. Times (0x900, 100 calls): p50 0.45–0.55 ms, p95 6.5–7.6 ms on 128–256 pt windows; p50 4.7–5.3 ms, p95 8.6–9.4 ms at 7.7 MP (the built-in display's full frame at 2x, 3456 × 2234). Memory at 7.7 MP: bare captures, peak 0.0 MB above baseline over 100 calls, +0.14 MB over 1,000. Capture plus a 480 px thumbnail draw: peak +3.4 MB over 100 calls, then +2.5 MB over the next 1,000 and, in a second run, +2.8 MB over 2,000 (flattening), 0 leaks. Whole-process peak: 108.9 MB in the bare run (which holds its own 7.7 MP and larger test windows) and 31.4 MB in the thumbnail run, both under the 150 MB bound; the 5K leg is carried. Ownership: Create rule, details below. | **Pass with plan change PC-1** (the off-screen result is NULL). Other-Space, full-screen, 5K, no-Screen-Recording and 15 legs carried |
-| S0-5 | Every §4.12 symbol is exported from its planned image (table below). Every probe passes 1,000 of 1,000 with the same result, on the plan's probe window, except the capture probe, which needs PC-1. | **Pass** on 27.2 (capture probe with PC-1). Mission Control, logout and 15 legs carried |
+| S0-5 | Every §4.12 symbol is exported from its planned image (table below). Every probe passes 1,000 of 1,000 with the same result, on the plan's probe window, except the capture probe, which needs PC-1. **(a) 2026-11-17, 27.2:** the plan's probe window (`.managed`, `.ignoresCycle`, `.none`, off screen) **shows in Mission Control**, a black 19 × 19 square at the main display's top right, for as long as it's ordered in, including when it's ordered in with Mission Control already open. App Exposé shows it (32 × 32, centred) when our own app is frontmost, and not with another app frontmost. The capture-probe window (PC-1) never appears. A real probe holds the window 1.5–29 ms (5 timed cycles), once per OS build. Of three variants, each with `.ignoresCycle`, all keep both probes' results (Spaces count 1; `_AXUIElementGetWindow` returns the number); in Mission Control `.managed` is laid out, `.transient` is taken off screen and `.stationary` stays where it is. Seen through `CGWindowList` bounds for the `.none` window and in screenshots of a `.readOnly` copy. | **Pass** on 27.2 (capture probe with PC-1). **(a) Fail for the plan's window, fixed by PC-4** (`.transient`, which passes Mission Control). PC-4's App Exposé retest, logout and 15 legs carried |
 | S0-6 | Needs a test panel over the Dock and a full-screen app. | Carried |
 | S0-7 | Needs Dock preference changes. | Carried |
 | S0-8 | Needs 10 min idle and 50 raises, which call raise symbols. | Carried |
@@ -65,10 +65,10 @@ either can still take Dock Previews out of 0.5.0.
   gives NULL, so the shape-only probe on the off-screen, `sharingType = .none` probe window would get "no answer" on
   every attempt, and private capture would never turn on. Change: the capture probe uses a second 64 × 64 window
   that is **never ordered in**, framed inside the main screen's visible frame, with `sharingType = .readOnly` and
-  the same pattern. It isn't shown, isn't in `CGWindowList` and has no Space, so it shouldn't appear in Mission Control (S0-5a checks). It
-  captures with signature 0.00 % (64 × 64, 1,000 of 1,000; p50 0.32 ms, p95 4.2 ms, max 16.8 ms). So on 27.2 the
-  probe passes **with the pattern check**, and §4.9's shape-only branch isn't reached. The Spaces and AX probes keep
-  the ordered-in, off-screen, `.none` window.
+  the same pattern. It isn't shown, isn't in `CGWindowList` and has no Space, and S0-5a found it in neither Mission
+  Control nor App Exposé. It captures with signature 0.00 % (64 × 64, 1,000 of 1,000; p50 0.32 ms, p95 4.2 ms, max
+  16.8 ms). So on 27.2 the probe passes **with the pattern check**, and §4.9's shape-only branch isn't reached. The
+  Spaces and AX probes keep the ordered-in, off-screen, `.none` window (made `.transient` by PC-4).
 - **PC-2 (S0-4; §4.12 step 5 result classes; §4.9 shape).** Add "NULL for a window whose frame is on no display" to
   *no answer*, next to "a window that closed". A partly off-screen window gives an image of the visible part only
   (for example 32 × 64 for a 64 × 64 window half off screen). It passes the 4× shape rule; card layout must not
@@ -77,6 +77,15 @@ either can still take Dock Previews out of 0.5.0.
   when the minimize animation ends, about 0.54 s after the call with the Dock's current effect. Either the 0.5 s
   bound for these two counts from that moment (when the minimized state actually changes), or the row's answer (a 1
   s tick while the panel is up) applies to these two. The owner decides after the other-app leg.
+- **PC-4 (S0-5a; §4.12 step 4, "The probe window").** On 27.2 Mission Control lays out the probe window with its
+  normal (`.managed`) collection behaviour, though its frame is on no display: a black 19 × 19 square at the main
+  display's top right while it's ordered in. App Exposé shows it when our own app is frontmost. The exposure is short
+  (a probe holds the window 1.5–29 ms, once per OS build), but it fails "never shows". Change: the probe window's
+  collection behaviour is `[.transient, .ignoresCycle]`. A `.transient` window still has a Space
+  (`SLSCopySpacesForWindows` count 1) and is in our `AXWindows` with `_AXUIElementGetWindow` returning its number, so
+  both probes keep their checks; Mission Control takes it off screen while open. Owner's choice, 2026-11-17, over
+  §5's answer (the probes that need the window become presence-only), which is kept in reserve. Open: App Exposé with
+  our app frontmost, and Mission Control on the 15 leg. If `.transient` shows a tile in either, §5's answer is taken.
 
 ## Also recorded
 
@@ -154,7 +163,7 @@ Homebrew cask metadata. No tool's source was read. With every team pending, K1 m
 | S0-2 | Hover icons while the harness logs `kAXSelectedChildrenChangedNotification`: Dock bottom, left and right; magnification on; auto-hide on; two copies of one app (`open -n` on a harness test app); an app run from App Translocation (a quarantined download opened in place). 15 leg too | K2, K3; R for 15 | yes |
 | S0-3 | `killall Dock` ×10 (scripted); sleep and wake; lock and unlock; fast user switching (needs a second account); arrangement change and resolution change in Displays. The harness logs re-attach time and `NSWorkspace` notifications | A3 | yes |
 | S0-4 | Our window on a second desktop Space; our window full screen; a 5K display for the 100-call peak; a run without Screen Recording (result recorded, never used). 15 leg; 14 or 26 optional | B1b, A2b; R for 15 | yes |
-| S0-5 | (a) With the probe and capture-probe windows up, open Mission Control and App Exposé and say whether a small black-and-white tile appears. (b) With permission, the harness turns off one symbolic hotkey; log out and back in; the harness reads it, turns it back on and confirms. 15 leg; 14 or 26 optional | B1b, A2b; R for 15 | yes |
+| S0-5 | (a) With the probe and capture-probe windows up, open Mission Control and App Exposé and say whether a small black-and-white tile appears. Done on 27.2 (PC-4); left: App Exposé with the `.transient` window and our app frontmost, and Mission Control on 15. (b) With permission, the harness turns off one symbolic hotkey; log out and back in; the harness reads it, turns it back on and confirms. 15 leg; 14 or 26 optional | B1b, A2b; R for 15 | yes |
 | S0-6 | A harness test panel at candidate levels: hover icons (name label showing), then over a full-screen app's revealed Dock; on two Spaces; confirm focus never moves | A4a | yes |
 | S0-7 | Scripted Dock settings: auto-hide with `autohide-delay` 0; `autohide-time-modifier` 0 and 0.15; magnification with `largesize` 128. Hover and leave; the harness logs frames and selection | K3 | yes |
 | S0-8 | Leave the Mac idle 10 min with the harness attached (the display should sleep), then allow 50 scripted raises through the harness's copy of `bringToFront` (calls the raise trio). `pmset -g assertions` and `HIDIdleTime` are logged | B1b, A3 | yes |
@@ -197,7 +206,8 @@ screenshot of System Settings › Displays › Arrange; the Privacy grants for A
 
 1. **Watch and hover, no settings changed (30 min).**
    - S0-19 [hands]: watch for indicators while 50 captures run per path (5 min).
-   - S0-5a [hands]: Mission Control and App Exposé with the probe windows up (2 min).
+   - S0-5a [hands]: Mission Control and App Exposé with the probe windows up (2 min). Done 2026-11-17 (PC-4); the
+     App Exposé retest of the `.transient` window is left (1 min).
    - S0-2 bottom, two copies; S0-14 hover-20, Mission Control, App Exposé, bounce [hands] (7 min).
    - S0-12 Dock on the 2x display and back [hands] (3 min).
    - S0-26 other apps [hands] (8 min).
