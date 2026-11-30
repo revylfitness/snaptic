@@ -249,9 +249,6 @@ package enum DockPreviewRules {
         return .mouseDownOutside
     }
 
-    /// While shown, the panel re-reads its app's windows every this many ticks (S0-26: 1 s at 0.1 s a tick).
-    package static let refreshTicks = 10
-
     // MARK: Words (A4b: §4.4, §4.16)
 
     /// “1 window” or “3 windows” (§4.3's header; `SentenceText.unit`, G-24).

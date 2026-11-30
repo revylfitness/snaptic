@@ -162,6 +162,8 @@ package enum CatalogLeftOut: String, Equatable, Sendable {
     case transparent
     /// Read only from `CGWindowList`, and the Spaces check can't run (P-19).
     case spacesUnknown
+    /// A CG-only window ordered out on Spaces currently visible on a display (PC-6).
+    case orderedOut
     /// Read only from `CGWindowList` without a title, for a client that doesn't list those.
     case untitled
 }
@@ -371,6 +373,21 @@ package enum WindowCatalogRules {
     }
 
     // MARK: Inclusion (§4.8)
+
+    /// Only a visible window confined to a single Space identifies a current Space; a window pinned to every
+    /// desktop is not evidence for any one of them. Missing evidence never hides a real other-Space window.
+    package static func currentSpaces(onScreenIDs: [UInt32], memberships: (UInt32) -> Set<UInt64>?) -> Set<UInt64> {
+        Set(onScreenIDs.compactMap { id in
+            guard let ids = memberships(id), ids.count == 1 else { return nil }
+            return ids.first
+        })
+    }
+
+    package static func isOrderedOut(_ w: CatalogWindow, memberships: Set<UInt64>,
+                                     current: @autoclosure () -> Set<UInt64>) -> Bool {
+        !w.hasAXElement && !w.onScreen && !w.hidden && !w.minimized && !memberships.isEmpty
+            && memberships.isSubset(of: current())
+    }
 
     /// The other-Space rule (§2.6): not minimized, not hidden and not on screen. A window read only from
     /// `CGWindowList` is always elsewhere, even for a hidden app (it's listed as Hidden). A Stage Manager strip

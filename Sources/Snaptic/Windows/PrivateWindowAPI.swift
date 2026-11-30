@@ -437,7 +437,7 @@ enum PrivateWindowAPI {
     private static func probeSpaces(connection: Int32, windowNumber: UInt32) -> WindowResultClass {
         guard let copySpacesFn else { return .noAnswer }
         let raw = copySpacesFn(connection, 0x7, [NSNumber(value: windowNumber)] as CFArray)
-        return WindowResults.copySpaces(numberArrayShape(retained(raw)))
+        return WindowResults.copySpaces(spaceMembership(retained(raw)).shape)
     }
 
     private static func probeConnection() -> WindowResultClass {
@@ -483,11 +483,16 @@ enum PrivateWindowAPI {
         return items
     }
 
-    private static func numberArrayShape(_ object: CFTypeRef?) -> WindowArrayShape {
-        guard let object else { return .null }
-        guard let items = elements(of: object) else { return .notArray }
-        if items.isEmpty { return .empty }
-        return items.allSatisfy({ CFGetTypeID($0) == CFNumberGetTypeID() }) ? .elements([]) : .wrongElement
+    private static func spaceMembership(_ object: CFTypeRef?) -> (shape: WindowArrayShape, ids: Set<UInt64>?) {
+        guard let object else { return (.null, []) }
+        guard let items = elements(of: object) else { return (.notArray, nil) }
+        guard !items.isEmpty else { return (.empty, []) }
+        var ids = Set<UInt64>()
+        for item in items {
+            guard CFGetTypeID(item) == CFNumberGetTypeID(), let n = item as? NSNumber else { return (.wrongElement, nil) }
+            ids.insert(n.uint64Value)
+        }
+        return (.elements([]), ids)
     }
 
     private static func imageArrayShape(_ object: CFTypeRef?) -> (WindowArrayShape, CGImage?) {
@@ -564,23 +569,18 @@ enum PrivateWindowAPI {
         return result == .answer ? value : nil
     }
 
-    /// Whether a window belongs to any Space. Off-screen windows that belong to
-    /// none are things like inactive native tabs and hidden helper windows.
-    /// Returns nil when the private call isn't available (the fallback).
-    static func isOnAnySpace(_ windowID: CGWindowID) -> Bool? {
+    /// Spaces for a window, using the same checked call for membership and for current-Space evidence. An empty
+    /// answer denotes no membership; nil means the read was unavailable or malformed.
+    static func spaceIDs(_ windowID: CGWindowID) -> Set<UInt64>? {
         guard let copySpacesFn, let ticket = admit(.copySpaces) else { return nil }
         guard let connection = connection() else {
             cancel(ticket)
             return nil
         }
         let raw = copySpacesFn(connection, 0x7, [NSNumber(value: windowID)] as CFArray)
-        let shape = numberArrayShape(retained(raw))
-        finish(ticket, WindowResults.copySpaces(shape))
-        switch shape {
-        case .elements: return true
-        case .null, .empty: return false
-        case .notArray, .wrongElement: return nil
-        }
+        let membership = spaceMembership(retained(raw))
+        finish(ticket, WindowResults.copySpaces(membership.shape))
+        return membership.ids
     }
 
     /// Brings one specific window of a process to the front and makes it key,

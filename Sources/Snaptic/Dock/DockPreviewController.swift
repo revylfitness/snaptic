@@ -11,8 +11,8 @@ import SnapticKit
 /// - The policy's geometry is K2's, from what the Dock observer last read (`DockPreviewRules.liveGeometry`).
 /// - A show reads the app's windows (`WindowManager.windows(for:)`, off main) and settles the item's frame (the
 ///   observer's reads); the panel is placed once both are in. A swap reuses the panel.
-/// - While shown, a 0.1 s tick reconciles the pointer with the panel, drives the policy's deadlines and re-reads the
-///   windows every second (S0-26); the lease's freshness for the shown app (§2.3, M32) marks the read dirty.
+/// - While shown, a 0.1 s tick reconciles the pointer and drives the policy's deadlines. The shown app's freshness
+///   notifications trigger window reads; minimize and restore notify when the animation ends (S0-26, PC-3).
 /// - Thumbnails come from the shared store and `WindowCapture` at the Dock's 720 px bucket, for the cards in view
 ///   plus one each side (§4.3, §4.9), never for a private window, a protected app or an app hidden from Dock
 ///   previews (§4.10).
@@ -84,7 +84,7 @@ final class DockPreviewController {
     private var lastSelection: DockSelection?
 
     private var tickTimer: Int?
-    private var ticks = 0
+    private var nextThumbnailCheck: Double = 0
     private var freshPID: Int32?
 
     // The show.
@@ -260,7 +260,6 @@ final class DockPreviewController {
     private func syncTick() {
         if policy.shownPID != nil {
             guard tickTimer == nil else { return }
-            ticks = 0
             tickTimer = timers.every(Self.tickInterval) { [weak self] in self?.tick() }
         } else if let tickTimer {
             timers.cancel(tickTimer)
@@ -271,12 +270,18 @@ final class DockPreviewController {
     private func tick() {
         if watching { syncInPanel(DockPoint(NSEvent.mouseLocation)) }
         send(.tick)
-        ticks += 1
-        guard ticks % DockPreviewRules.refreshTicks == 0, let sh = showing, sh.built else { return }
-        // S0-26: a real re-read each second, since minimize and restore notifications arrive late. An app whose last
-        // read ran out of budget is left to the 2 s cache, so a stalled app isn't asked every second (M10).
-        if sh.read?.timedOut == false { WindowManager.shared.markWindowsDirty(sh.pid) }
-        read()
+        guard let sh = showing, sh.built else { return }
+        // An unchanged panel still needs to drop visible thumbnails on revocation. This checks consent without
+        // dirtying the window list or asking AX for it again.
+        if config.thumbnails, Self.now >= nextThumbnailCheck {
+            nextThumbnailCheck = Self.now + 1
+            captureThumbnails()
+        }
+        // A timed-out app may never have registered its notifications. Retry when its existing back-off ends.
+        if sh.read?.timedOut == true, readInFlight == nil, WindowManager.shared.canRetryWindows(sh.pid) {
+            WindowManager.shared.markWindowsDirty(sh.pid)
+            read()
+        }
     }
 
     /// The lease holds `.freshness(pid)` for the shown app only (M32).

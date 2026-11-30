@@ -426,7 +426,7 @@ final class WindowManager {
             ))
         }
 
-        let elsewhere = windowsOnOtherSpaces(apps: apps, alreadySeen: seen)
+        let elsewhere = await windowsOnOtherSpaces(apps: apps, alreadySeen: seen)
         pidsWithWindows.formUnion(elsewhere.pids)
         if includeOtherSpaces {
             items += elsewhere.items
@@ -461,9 +461,14 @@ final class WindowManager {
     /// The shared inclusion rule. The Spaces check is a window-server call, so it runs only for a window whose
     /// verdict turns on it (`WindowCatalogRules.needsSpaceCheck`), as the switcher always has.
     nonisolated private static func include(_ window: inout CatalogWindow,
-                                            options: CatalogInclusion = .switcher) -> CatalogVerdict {
+                                            options: CatalogInclusion = .switcher,
+                                            currentSpaces: () -> Set<UInt64> = { [] }) -> CatalogVerdict {
         if WindowCatalogRules.needsSpaceCheck(window, appListed: true, options: options) {
-            window.spaceKnown = PrivateWindowAPI.isOnAnySpace(window.id)
+            let ids = PrivateWindowAPI.spaceIDs(window.id)
+            window.spaceKnown = ids.map { !$0.isEmpty }
+            if let ids, WindowCatalogRules.isOrderedOut(window, memberships: ids, current: currentSpaces()) {
+                return CatalogVerdict(leftOut: .orderedOut, appHasWindow: false)
+            }
         }
         return WindowCatalogRules.inclusion(window, appListed: true, options: options)
     }
@@ -604,15 +609,17 @@ final class WindowManager {
     private func windowsOnOtherSpaces(
         apps: [NSRunningApplication],
         alreadySeen: Set<CGWindowID>
-    ) -> (items: [WindowItem], pids: Set<pid_t>) {
+    ) async -> (items: [WindowItem], pids: Set<pid_t>) {
         var byPID: [pid_t: NSRunningApplication] = [:]
         var hidden: [pid_t: Bool] = [:]
         for app in apps {
             byPID[app.processIdentifier] = app
             hidden[app.processIdentifier] = app.isHidden
         }
-        let found = Self.listOnlyWindows(hidden: hidden, primaryHeight: Screens.primaryHeight,
-                                         alreadySeen: alreadySeen, options: .switcher, onScreenToo: false)
+        let found = await Task.detached(priority: .userInitiated) { [hidden, height = Screens.primaryHeight] in
+            Self.listOnlyWindows(hidden: hidden, primaryHeight: height, alreadySeen: alreadySeen,
+                                 options: .switcher, onScreenToo: false)
+        }.value
         let items = found.windows.compactMap { window in
             byPID[window.catalog.pid].map { Self.item(window, app: $0) }
         }
@@ -633,6 +640,21 @@ final class WindowManager {
             as? [[String: Any]]) ?? []
         var windows: [ListOnlyWindow] = []
         var pids = Set<pid_t>()
+        // Resolve once per snapshot, only if an off-screen, CG-only window has a membership to compare. Use
+        // visible windows across all apps/displays, including AX windows omitted from the candidate list below.
+        var knownCurrent: Set<UInt64>?
+        func currentSpaces() -> Set<UInt64> {
+            if let knownCurrent { return knownCurrent }
+            let visible = list.compactMap { info -> CGWindowID? in
+                guard (info[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue == true,
+                      (info[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                      (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0 else { return nil }
+                return (info[kCGWindowNumber as String] as? NSNumber)?.uint32Value
+            }
+            let spaces = WindowCatalogRules.currentSpaces(onScreenIDs: visible, memberships: PrivateWindowAPI.spaceIDs)
+            knownCurrent = spaces
+            return spaces
+        }
         for info in list {
             guard let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue,
                   let id = (info[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
@@ -659,7 +681,7 @@ final class WindowManager {
                 kind: .unknown,
                 alpha: (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1
             )
-            let verdict = include(&window, options: options)
+            let verdict = include(&window, options: options, currentSpaces: currentSpaces)
             if verdict.appHasWindow { pids.insert(pid) }
             guard verdict.included || (onScreenToo && DockReaderRules.listedOnTimeout(window, options: options))
             else { continue }
@@ -758,6 +780,10 @@ final class WindowManager {
     func markWindowsDirty(_ pid: pid_t) {
         dockCache.markDirty(pid)
         if reading[pid] != nil { dirtiedWhileReading.insert(pid) }
+    }
+
+    func canRetryWindows(_ pid: pid_t) -> Bool {
+        !dockCache.isSkipped(pid, now: Self.uptime)
     }
 
     /// The module stopped: the window-read thread ends, waiting reads get an empty answer and the cache is dropped.

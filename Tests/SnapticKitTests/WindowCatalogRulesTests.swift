@@ -52,6 +52,25 @@ private func kept(_ windows: [CatalogWindow], _ filter: CatalogFilter) -> [UInt3
 private let everything = CatalogFilter(otherSpaces: true, minimizedAndHidden: true, windowless: true)
 
 final class WindowCatalogRulesTests: XCTestCase {
+    func testOnlyKnownCurrentSpacesExcludeAnOrderedOutWindow() {
+        // Two visible displays, a window pinned across desktops, and a failed membership read.
+        let samples: [UInt32: Set<UInt64>] = [11: [1], 12: [4], 13: [1, 2, 4]]
+        let current = WindowCatalogRules.currentSpaces(onScreenIDs: [11, 12, 13, 14], memberships: { samples[$0] })
+        XCTAssertEqual(current, [1, 4])
+        var w = CatalogWindow(id: 90, pid: 20, hasTitle: false, onScreen: false, hasAXElement: false)
+        for ids: Set<UInt64> in [[1], [4], [1, 4]] {
+            XCTAssertTrue(WindowCatalogRules.isOrderedOut(w, memberships: ids, current: current))
+        }
+        for ids: Set<UInt64> in [[], [2], [1, 2]] {
+            XCTAssertFalse(WindowCatalogRules.isOrderedOut(w, memberships: ids, current: current))
+        }
+        XCTAssertFalse(WindowCatalogRules.isOrderedOut(w, memberships: [2], current: []))
+        w.hidden = true
+        XCTAssertFalse(WindowCatalogRules.isOrderedOut(w, memberships: [1], current: current))
+        w.hidden = false
+        w.hasAXElement = true
+        XCTAssertFalse(WindowCatalogRules.isOrderedOut(w, memberships: [1], current: current))
+    }
     // MARK: Inclusion (Y-3)
 
     func testMinimizedHiddenWindowlessAndFullScreenAreListedEitherWay() {

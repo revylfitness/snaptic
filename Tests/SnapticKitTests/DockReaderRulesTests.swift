@@ -48,11 +48,30 @@ final class DockReaderRulesTests: XCTestCase {
         XCTAssertFalse(read)
     }
 
-    func testTwoCopiesAtOnePathGoToLowestPID() {
-        var second = safari
+    func testEachRunningTileMapsToItsCopyInLaunchOrder() {
+        var first = safari, second = safari
+        first.launchDate = Date(timeIntervalSince1970: 100)
         second.pid = 120
-        XCTAssertEqual(DockReaderRules.pid(running: true, urlPath: "/Applications/Safari.app", title: nil,
-                                           apps: [safari, second], bundleIDAtURL: { nil }), 120)
+        second.launchDate = Date(timeIntervalSince1970: 200)
+        func match(_ path: String, _ index: Int?, _ apps: [DockRunningApp]) -> Int32? {
+            DockReaderRules.pid(running: true, urlPath: path, title: "Safari", apps: apps,
+                                tileIndex: { count in
+                                    XCTAssertEqual(count, 2)
+                                    return index
+                                }, bundleIDAtURL: { "com.apple.Safari" })
+        }
+        let apps = [second, notes, first]
+        for path in ["/Applications/Safari.app/", "/Moved/Safari.app"] {
+            XCTAssertEqual(match(path, 0, apps), first.pid)
+            XCTAssertEqual(match(path, 1, apps), second.pid)
+            XCTAssertNil(match(path, 2, apps))
+            XCTAssertNil(match(path, nil, apps))  // tile list still changing, or a read failed
+        }
+        first.launchDate = nil
+        XCTAssertNil(match("/Applications/Safari.app", 0, [second, first]))
+        XCTAssertEqual(DockReaderRules.pid(running: true, urlPath: first.bundlePath, title: nil, apps: [first, notes],
+                                          tileIndex: { _ in XCTFail("Single matches need no Dock scan"); return nil },
+                                          bundleIDAtURL: { nil }), first.pid)
     }
 
     func testBundleIDFromInfoPlistIgnoresCase() {

@@ -95,6 +95,7 @@ final class DockReader {
             let urlPath = (v[2] as? URL)?.path
             pid = DockReaderRules.pid(running: (v[1] as? NSNumber)?.boolValue, urlPath: urlPath,
                                       title: v[3] as? String, apps: apps,
+                                      tileIndex: { self.copyIndex(of: item, path: urlPath, count: $0) },
                                       bundleIDAtURL: { self.bundleID(atPath: urlPath) })
         }
         let frame = Self.rect(v[4], v[5]).map { DockGeometry.cocoaRect(fromAX: $0, primaryHeight: primaryHeight) }
@@ -104,6 +105,29 @@ final class DockReader {
             _ = readListFrame(primaryHeight: primaryHeight, now: now)
         }
         return .value(DockSelection(kind: kind, pid: pid, itemFrame: frame, listFrame: listFrame ?? frame))
+    }
+
+    /// Only duplicate app matches need the Dock's child order. Resolve against a fresh list so a relaunch or a
+    /// reordered tile doesn't reuse an old index. Ignore separators and pinned tiles the Dock marks as not running.
+    private func copyIndex(of item: AXUIElement, path: String?, count: Int) -> Int? {
+        guard let list, let path else { return nil }
+        let target = DockReaderRules.normalizedPath(path)
+        let read = AX.read(list, kAXChildrenAttribute)
+        guard read.error == .success else { return nil }
+        let children = AX.elements(in: read.value)
+        guard children.count <= Self.maxItems else { return nil }
+        var matches = 0
+        var selected: Int?
+        for child in children {
+            let row = AX.values(Self.timed(child), [kAXSubroleAttribute, "AXIsApplicationRunning", kAXURLAttribute])
+            guard row.error == .success else { return nil }
+            guard DockReaderRules.kind(subrole: row.values[0] as? String) == .app,
+                  (row.values[1] as? NSNumber)?.boolValue == true, let url = row.values[2] as? URL,
+                  DockReaderRules.normalizedPath(url.path) == target else { continue }
+            if CFEqual(child, item) { selected = matches }
+            matches += 1
+        }
+        return matches == count ? selected : nil
     }
 
     /// Reads the Dock's frame again: the union of its item frames. Keeps the last frame when a read times out.

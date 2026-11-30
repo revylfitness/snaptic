@@ -12,12 +12,14 @@ package struct DockRunningApp: Equatable, Sendable {
     package var bundleID: String?
     /// `NSRunningApplication.localizedName`.
     package var name: String?
+    package var launchDate: Date?
 
-    package init(pid: Int32, bundlePath: String?, bundleID: String?, name: String?) {
+    package init(pid: Int32, bundlePath: String?, bundleID: String?, name: String?, launchDate: Date? = nil) {
         self.pid = pid
         self.bundlePath = bundlePath
         self.bundleID = bundleID
         self.name = name
+        self.launchDate = launchDate
     }
 }
 
@@ -48,17 +50,26 @@ package enum DockReaderRules {
     /// - Then, in order: the item's URL path against each app's bundle path; the bundle id from that URL's
     ///   `Info.plist` (read only when the path found nothing) against each app's bundle id, ignoring case; the item's
     ///   title against each app's name, which must match exactly one app.
-    /// - Two apps at one bundle path or with one bundle id (copies launched twice) go to the lowest pid.
+    /// - Copies at one URL have separate Dock tiles in launch order (PC-5). Ask for the tile index only when
+    ///   a match is ambiguous. Never guess which copy should receive an action if the two lists disagree.
     package static func pid(running: Bool?, urlPath: String?, title: String?, apps: [DockRunningApp],
+                            tileIndex: (Int) -> Int? = { _ in nil },
                             bundleIDAtURL: () -> String?) -> Int32? {
         guard running == true else { return nil }
+        func resolve(_ matches: [DockRunningApp]) -> Int32? {
+            if matches.count == 1 { return matches[0].pid }
+            guard let index = tileIndex(matches.count), matches.indices.contains(index) else { return nil }
+            let dated = matches.compactMap { app in app.launchDate.map { (date: $0, pid: app.pid) } }
+            guard dated.count == matches.count else { return nil }
+            return dated.sorted { ($0.date, $0.pid) < ($1.date, $1.pid) }[index].pid
+        }
         if let urlPath, !urlPath.isEmpty {
             let path = normalizedPath(urlPath)
-            let byPath = apps.filter { $0.bundlePath.map(normalizedPath) == path }.map(\.pid)
-            if let pid = byPath.min() { return pid }
+            let byPath = apps.filter { $0.bundlePath.map(normalizedPath) == path }
+            if !byPath.isEmpty { return resolve(byPath) }
             if let id = bundleIDAtURL()?.lowercased(), !id.isEmpty {
-                let byID = apps.filter { $0.bundleID?.lowercased() == id }.map(\.pid)
-                if let pid = byID.min() { return pid }
+                let byID = apps.filter { $0.bundleID?.lowercased() == id }
+                if !byID.isEmpty { return resolve(byID) }
             }
         }
         if let title, !title.isEmpty {

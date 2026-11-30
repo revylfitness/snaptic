@@ -121,6 +121,8 @@ either can still take Dock Previews out of 0.5.0.
   swaps 60 ms later, so M7's “swaps at once” becomes “within 60 ms”. Magnification on (Block 3) runs either way and
   may move the number. The owner decides.
 
+**Owner decisions, 2026-11-30 (supersede the proposals above).** PC-7 **A**: keep immediate swaps and accept the observed flat-start miss. PC-3 **A**: measure minimize/restore delivery from the end of the animation; rely on the notification for the window read. PC-5 **A**: map the n-th running tile at a URL to the n-th copy by launch date. If the dates, tile count or selection cannot identify a copy, show no preview for that ambiguous match. PC-6 **(a)**: infer current Spaces only from on-screen normal windows reporting a single Space. Drop a CG-only, non-minimized, non-hidden window only if all its nonempty memberships are in that set. Block 4 still has to confirm a genuine other-Space window in the app. No new private symbol.
+
 ## Also recorded
 
 - **The ownership of `CGSHWCaptureWindowList`'s result** follows the Create rule: the array's retain count is 1 and it
@@ -224,12 +226,12 @@ Homebrew cask metadata. No tool's source was read. With every team pending, K1 m
 | S0-18 | Run the harness from a terminal app without Screen Recording (or turn it off for the host and back on): owner pid for minimized and other-Space windows | K4 | yes |
 | S0-19 | Watch the menu bar and screen while the harness takes 50 captures per path of on-screen and minimized windows; report any indicator, "bypass the private window picker" reminder or Remote Desktop alert. tccd CPU is logged | A2a | yes |
 | S0-20 | Allow taps: (a) type into a harness key panel and see focus return; (b) with both taps installed, press ⌥⇥ then arrows; (c) turn off Accessibility for the harness host with the tap on, wait 30 s, turn it back on. Done 2026-11-18: (a) and (b) (Block 2); left: (c) (Block 5) | A5 | yes |
-| S0-21 | 20 diagonal moves from an icon to the far card of the harness panel, magnification off, then on. Done 2026-11-18 with magnification off (19 of 20, PC-7); left: decide PC-7, and magnification on (Block 3) | K3 | no |
+| S0-21 | 20 diagonal moves from an icon to the far card of the harness panel, magnification off, then on. Done 2026-11-18 with magnification off (19 of 20, PC-7); PC-7(A) accepted; magnification on in Block 3 | K3 | no |
 | S0-22 | Rest the pointer on a harness test app's Dock icon while the harness quits it. Done 2026-11-18 (Block 2) | K3 | no |
 | S0-23 | Without Screen Recording (as S0-18); an untitled window on another Space (Block 4); optionally a real app with 50–100 windows | K4, A3 | yes |
 | S0-24 | Start a screen share (QuickTime screen recording or a browser meeting) and say whether the harness's `.none` panel appears in it. 15 leg too. Done 2026-11-18 on 27.2 through SCK and `screencapture` (Block 2); left: the 15 leg, and optionally QuickTime or a meeting | A2a; R for 15 | no |
 | S0-25 | With the harness panel up: right-click an icon, long-press, click the frontmost app's icon, drag a file onto an icon. The harness logs the Dock's menu notifications. Done 2026-11-18 (two fixes); left: recheck the right-click and the press with a rebuilt app | K3 | yes |
-| S0-26 | Done 2026-11-17 (Chrome isn't installed, so a Chromium-based browser stood in). Left: decide PC-3 | A1b | yes |
+| S0-26 | Done 2026-11-17 (Chrome isn't installed, so a Chromium-based browser stood in). PC-3(A) accepted 2026-11-30 | A1b | yes |
 | S0-27 | Allow the harness to raise windows of other apps with `kAXRaiseAction` plus activate from its non-activating panel, 10 times, including one on another Space. Done 2026-11-18 on the current Space, 3 ways (Block 2); left: another Space (Block 4) | A4b | no |
 | S0-28 | A 1 kHz mouse moving over the harness panel while CPU is logged | A4a | no |
 | S0-29 | With taps on: turn off Accessibility for the harness host (as S0-20c), and allow one `SLPSPostEventRecordTo` raise; report any "prohibited from synthesizing events" alert | A5 | yes |
@@ -246,6 +248,16 @@ Previews comes out of 0.5.0 late, so run it as early as a 15 Mac or VM allows.
 Each block runs with the harness attached and ends with its own restore. Marks: **[hands]** the owner acts;
 **[permission]** the owner approves a scripted change, which the script reverts; **[hardware]** needs a device or
 OS this host lacks. Blocks 1–6 run in order on this Mac, from least to most disruptive.
+
+**2026-11-30 preflight, macOS 27.2.1 (26B131).** The runner timed out before its 45-second idle gate opened.
+The agent-desktop MCP then read all 39 Dock items. Its headless server refused hover (`POLICY_DENIED`, no input
+delivered). No Dock restart ran; the tested preferences, pinned tiles and recent apps matched the backup.
+S0-25 and Block 3 remain unmeasured on this build.
+
+Allow about 25 minutes for the dismissal recheck, Block 3 and restore. Use a headed MCP for physical hover and
+right-click. Arrange a manual long press: agent-desktop 1.3.0 does not deliver split mouse-down/up, and opening
+the menu through Accessibility does not exercise the latch. LaunchServices can find the six-window test app when
+it is registered from the user's Applications folder; launch it with arguments `fixture 6`.
 
 **Before Block 1:** record the state to restore: `defaults export com.apple.dock /tmp/s0-dock/dock-backup.plist`; a
 screenshot of System Settings › Displays › Arrange; the Privacy grants for Accessibility and Screen Recording.

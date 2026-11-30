@@ -146,7 +146,7 @@ import SnapticShims
         NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && !$0.isTerminated }
             .map { DockRunningApp(pid: $0.processIdentifier, bundlePath: $0.bundleURL?.path,
-                                  bundleID: $0.bundleIdentifier, name: $0.localizedName) }
+                                  bundleID: $0.bundleIdentifier, name: $0.localizedName, launchDate: $0.launchDate) }
     }
 
     private static var primaryHeight: Double { Double(Screens.primaryHeight) }
