@@ -40,19 +40,19 @@ SNAPTIC_SELFTEST_TOKEN="$token" .build/debug/Snaptic --selftest-controls "$dir/t
 Run them as STEP0-NOTES' **Owner session** lays out, Blocks 1–6 on this Mac (about 2 h 50 min) and Block 7
 elsewhere. Each block ends with its own restore. The full steps are in its **Carried forward** table.
 
-2026-11-30, macOS 27.2.1 (26B131): the rebuilt app is installed. The S0-25 recheck and Block 3 remain pending.
-The automation could read the Dock but could not hover. No Dock settings changed and no restart ran; see
-[the owner session](STEP0-NOTES.md#owner-session) for the rerun conditions.
+2026-11-30, macOS 27.2.1 (26B131), installed release with the changes in `931d7b2`: the folder/link and ten observer restarts passed.
+The Dock positions and auto-hide settings were checked at rest. Physical hover, dismissal and panel movement
+remain pending; see [the Block 3 measurements](STEP0-NOTES.md#block-3-on-macos-2721).
 
 | # | What it needs | Gates | B | Status | Notes |
 |---|---|---|---|---|---|
-| S0-1 | (a) the 15 leg; (b) a folder and a web link in the Dock | R for (a) | B | Pending | |
+| S0-1 | (a) the 15 leg; (b) a folder and a web link in the Dock | R for (a) | B | Pending | (b) **Pass**, 27.2.1: the folder had a file URL; the web link had the URL-item subrole and no AX URL value. Neither was a running app. (a) still needs 15. |
 | S0-2 | Hover with the Dock bottom, left and right, magnification, auto-hide, two copies of one app, a translocated app. 15 leg | R for 15 | B | Pending | macOS 27.2, 2026-11-17: bottom **Pass** (27 of 27 tiles, p95 6.1 ms against 50 ms). Two copies get separate tiles, so the “· 2 instances” header isn't built; PC-5 maps each copy separately. Left: left, right, magnification, auto-hide (Block 3), translocation, 15 |
-| S0-3 | `killall Dock` ×10, sleep, lock, fast user switching, display changes | R | B | Pending | |
+| S0-3 | `killall Dock` ×10, sleep, lock, fast user switching, display changes | R | B | Pending | Restart leg **Pass**, 27.2.1: Snaptic reported attached to all 10 replacement processes within 1.7 s each; no silent reattaches. Sleep, lock, user switching and display changes remain. |
 | S0-4 | Our window on another Space and full screen; a 5K display; no Screen Recording. 15 leg | R for 15 | B | Pending | |
 | S0-5 | (a) a probe tile in Mission Control or App Exposé; (b) a symbolic hotkey round trip across a logout. 15 leg | R for 15 | B | Pending | (a) on macOS 27.2, 2026-11-14: **Fail** for the plan's `.managed` window (a tile in Mission Control, and in App Exposé with Snaptic frontmost); fixed by PC-4 (`.transient`), which passes both (App Exposé retest 2026-11-17). Left: (b), and the 15 leg (Mission Control and App Exposé too). Details in STEP0-NOTES |
 | S0-6 | A test panel over the Dock, a full-screen app's Dock and two Spaces; focus never moves | R | B | Pending | macOS 27.2, 2026-11-18: over the Dock, `.statusBar` (25) is above the Dock's window and its name label and below its menu (101), and focus never moved (**Pass**). Left: a full-screen app's Dock and two Spaces (Block 4); Known limitations text if focus moves there |
-| S0-7 | Auto-hide delays and `largesize` 128 | R | B | Pending | |
+| S0-7 | Auto-hide delays and `largesize` 128 | R | B | Pending | 27.2.1: delay 0, modifiers 0 and 0.15, magnification size 128. At rest the tiles were below the display and selection was empty in both cases. Reveal, panel entry/exit and the magnified panel anchor still need pointer input. |
 | S0-8 | 10 min idle (the display sleeps), then 50 raises | R | B | Pending | |
 | S0-9 | A listen-only mouse tap; 200 Dock clicks; Secure Event Input; windowless apps' reopen | R | | Pending | macOS 27.2, 2026-11-18: 210 clicks (plain, under load, Secure Event Input), 0 wrong-app hides and no flicker (**Pass**); activation order recorded for K3 (the Dock activates on the mouse-up). Left: Safari, Terminal and Finder reopen, and the TCC service (this host has both grants), which `Permission.inputMonitoring` and a Known limitations text wait on |
 | S0-10 | Minimized, hidden, other-Space, full-screen and tabbed windows per app class; recapture after wake; Sidecar | R | B | Pending | macOS 27.2, 2026-11-17: minimized, hidden, tabs (Finder, Terminal) and odd apps recorded. Found and fixed: minimized or hidden AppKit windows report `AXDialog`, and the Dock dropped an untitled one (PLAN §R4). PC-6(a) adopted; confirm the real other-Space case in Block 4. Left: other Space and full screen (Block 4), recapture after wake (Block 6), Sidecar |
@@ -69,7 +69,7 @@ The automation could read the Dock but could not hover. No Dock settings changed
 | S0-22 | The pointer on an app's icon while it quits | R | | Pass | macOS 27.2, 2026-11-18: the quit tile shrinks in place over about 540 ms, the tiles after it move half a tile, and the Dock sends no new selection while the pointer is still; `appTerminated` and the 8-pt lockout cover it |
 | S0-23 | Reads without Screen Recording; an untitled other-Space window; a 50–100 window app | R | B | Pending | |
 | S0-24 | Whether a `.none` panel appears in a screen share. 15 leg | R for 15 | | Pending | macOS 27.2, 2026-11-18: SCK and `screencapture` leave the `.none` panel out (a `.readOnly` control is captured), so no Known limitations text for 27.2. Left: 15, and optionally QuickTime or a meeting |
-| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | macOS 27.2, 2026-11-18: **Fail, fixed** (PLAN §R4): the panel came back after the Dock's menu closed, and didn't show again for an item the pointer came back to. The menu is never covered; the Dock's menu notifications never arrive (Known limitation). Left: recheck the right-click and the press with a rebuilt app; 15 |
+| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | 27.2, 2026-11-18: **Fail, fixed** (PLAN §R4): the panel came back after the menu closed and did not return on re-entry. On 27.2.1 the fixture's Dock menu opened and closed through Accessibility with no preview showing. Physical right-click, long press and re-entry on the rebuilt app remain untested; 15 also remains. |
 | S0-26 | Window notifications from Safari, a Chromium browser, an Electron app, Finder and Terminal | R | B | Pass (PC-3) | 27.2, 2026-11-17: all five notifications delivered. Minimize/restore were 546–631 ms from the action, at animation completion; the owner accepted that timing reference on 2026-11-30. |
 | S0-27 | 10 raises of other apps' windows, one on another Space | R | | Pending | macOS 27.2, 2026-11-18: 30 of 30 raises from the non-activating panel, 10 each with activate, `yieldActivation` + `activateFrom`, and `AXFrontmost` (**Pass**). Left: another Space (Block 4) |
 | S0-28 | A 1 kHz mouse over the panel | R | | Pending | Needs the hardware |
@@ -88,7 +88,7 @@ The automation could read the Dock but could not hover. No Dock settings changed
 | M5 | Switcher: minimized and other-Space windows have thumbnails, or the last-seen one with the badge | B | V | Pending | Pending | `ThumbnailIndexTests` | |
 | M6 | `Windows.disable.hwCapture`: last-seen, then the icon | B | | Pending | N/A | | |
 | M7 | Hover shows previews after the delay; moving along the Dock swaps at once | B | V | Pending | Pending | `DockPreviewPolicyTests` | |
-| M8 | `killall Dock` while on: previews work again within 2 s | B | V | Pending | Pending | `DockReaderRulesTests` | Ask before `killall Dock`. ×10 gives 10 re-attaches in diagnostics |
+| M8 | `killall Dock` while on: previews work again within 2 s | B | V | Pending | Pending | `DockReaderRulesTests` | 27.2.1: diagnostics confirmed all 10 re-attaches within 2 s (S0-3). Showing a preview within that interval still needs a physical hover after restart. |
 | M9 | Sleep and wake ×5, lock and unlock, fast user switching: previews keep working | B | V | Pending | Pending | | |
 | M10 | An app that stalls AX: other apps' previews are unaffected; that app shows titles | B | | Pending | N/A | | A 5 s stall keeps the main thread under 16 ms; record the S0-23 p95 |
 | M11 | Bottom, left and right Dock, magnification on: positions correct; magnified, the panel doesn't move | B | V | Pending | Pending | `DockGeometryTests` | Record the Dock lines in diagnostics for each side |
