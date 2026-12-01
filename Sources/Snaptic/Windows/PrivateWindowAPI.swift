@@ -896,7 +896,7 @@ enum PrivateWindowAPI {
         return guards.withLockUnchecked { g in
             table.map { symbol in
                 let lookup = resolved[symbol.id]?.lookup ?? .absent
-                return WindowSymbolReport(name: symbol.reportName, state: state(symbol.id, g),
+                return WindowSymbolReport(id: symbol.id, name: symbol.reportName, state: state(symbol.id, g),
                                           variant: lookup.variant,
                                           imageMoved: WindowSymbolContract.imageMoved(symbol.id, lookup: lookup))
             }

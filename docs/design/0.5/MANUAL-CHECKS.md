@@ -2,15 +2,17 @@
 
 The hands-on checks for Dock Previews and the Window Switcher changes (PLAN §7), plus the S0 rows and launch checks
 that S0 left for the owner. Release gate: every **B** (Blocker) row passes on macOS 27.2 and, where **V** is marked,
-on macOS 15 (a VM, or an owner check on a 15 Mac).
+on macOS 26. Native Intel qualification on macOS 26 is also a release blocker.
 
 **Status:** Pending = not yet run · Pass · Fail (with a note, and a PLAN §R4 row if it changes the plan) · N/A.
 Record the OS build and the date in the Notes column. The automated coverage listed under "Already covered" checks
 the logic only; it doesn't replace the row.
 
-The 2026-11-30 candidate (`5370d39`, app changes through `931d7b2`) passed 2,359 local tests and strict lint,
-including the workflow rules with CI's pinned PyYAML wheel. CI also runs the launch and controls self-tests and
-the control-server test. Check CI on the commit proposed for release.
+Local verification of the 26.0 candidate on macOS 27.2.1 (2026-11-30): 2,360 tests and strict lint passed.
+Both executable slices and the bundle declare 26.0. Sparkle 2.10.0’s version comparator, using the minimum
+from a signed rehearsal feed, excluded 14.7.8 and 15.7 and accepted 26.0, 26.7 and 27.2.1. These were
+version comparisons on one Mac. CI also runs launch and controls self-tests and the control-server test;
+check CI on the commit proposed for release.
 
 ## Release sessions
 
@@ -39,11 +41,13 @@ OS build, date, and what the tester actually saw or measured. A row stays pendin
 | Isolated test account: setup, upgrade/downgrade, settings, CLI, Safe Mode and DEBUG recovery drills | M27, M28, M29, M30, M31, M33, M34, M35, M43, M44, M47 |
 | Sleep, lock, wake, repeated enables, stalled apps and idle performance | M3, M9, M10, M21, M49, M50 |
 
-Use the [owner session](STEP0-NOTES.md#owner-session) for remaining S0 and hardware checks. Under the
-current macOS 14 minimum, **V** means an interactive macOS 15 run, and M4/M16 also have a 14-or-26 leg.
-If the minimum changes, update this matrix, the deployment target, the app's Info.plist, update feed checks and published
-requirements together. Reassign the applicable checks to the oldest supported OS. A retired OS row is N/A,
-never a pass; compiling a universal binary does not exercise its Intel behaviour on hardware.
+Use the [owner session](STEP0-NOTES.md#owner-session) for the S0 and hardware checks. The macOS 14 and 15
+app-compatibility runs are **N/A (retired)** for 0.5. Their applicable scenarios are pending on macOS 26.
+
+| Platform check | Status | Evidence required before tagging |
+|---|---|---|
+| Native Intel Mac on macOS 26 | **Pending — blocker** | Record model, Intel CPU, OS build and candidate commit. Launch the packaged app, exercise the Window Switcher and give ⌘⇥ back (M4), raise a window from a Dock preview (M16), hide and show an icon with the divider, and upgrade a 0.4.0 install (M30). The same session can cover other **V** rows. An arm64 CI runner, a cross-build or Rosetta cannot close this row. |
+| Universal app and updater | Local pass; CI required | The bundle and its arm64 and x86_64 executables must all require 26.0. The signed Sparkle item must require 26.0 with no hardware restriction or upper OS limit, so neither 14 nor 15 is eligible. |
 
 During normal use and the M49 idle comparison, record starting and ending **Observer rebuilds**, **Re-attaches**
 and idle wake-ups. Repeat with one Dock preference change and note the time. This distinguishes activity seen
@@ -53,7 +57,7 @@ Run the eight-hour S0-31 soak on the final candidate, including its specified se
 CI, the blocker rows and the owner checks pass, merge the reviewed candidate and tag the resulting commit on
 `main` as `v0.5.0`.
 The release workflow signs, notarizes, verifies and attests the build; its `release` and `appcast` environments
-require owner approval. After publication, confirm a 0.4.0 install sees and installs the signed update.
+require owner approval. After publication, confirm a 0.4.0 install on macOS 26 or later sees and installs the signed update.
 
 ## Before the checks
 
@@ -62,14 +66,17 @@ Both self-tests need the running Snaptic quit, and a token file like CI's:
 ```bash
 dir=$(mktemp -d); token=$(od -An -N30 -tx1 /dev/urandom | tr -d ' \n')
 printf '%s\n' "$token" > "$dir/token"; chmod 600 "$dir/token"
-SNAPTIC_SELFTEST_TOKEN="$token" SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=available \
+# On macOS 26 the private capture is gated; the rest of the window lookups must still succeed.
+expect=available
+if [ "$(sw_vers -productVersion | cut -d. -f1)" = 26 ]; then expect=availableExceptCapture; fi
+SNAPTIC_SELFTEST_TOKEN="$token" SNAPTIC_SELFTEST_EXPECT_WINDOWS_API="$expect" \
   .build/debug/Snaptic --selftest-launch "$dir/token"
 SNAPTIC_SELFTEST_TOKEN="$token" .build/debug/Snaptic --selftest-controls "$dir/token"
 ```
 
 | # | Check | B | Status | Notes |
 |---|---|---|---|---|
-| L1 | `--selftest-launch` prints “5 modules, 0 running”, the window symbol lines with `available`, and the poison path `ok` | B | Pass | macOS 27.2 (26B123), 2026-11-14, at 1dce2c1: all 12 window symbol lines `available`, both poison paths `ok`, the icons shim `available`, Dock Safe Mode `paused` with nothing live. Recorded in STEP0-NOTES |
+| L1 | `--selftest-launch` prints “5 modules, 0 running”, the window symbol lines with the expected states for the OS, and the poison path `ok` | B | Pass | macOS 27.2 (26B123), 2026-11-14, at 1dce2c1: all 12 window symbol lines `available`, both poison paths `ok`, the icons shim `available`, Dock Safe Mode `paused` with nothing live. Recorded in STEP0-NOTES |
 | L2 | `--selftest-controls` prints “3 Dock verbs, 20 command lines in Safe Mode, 10 rows” and no `selftest: dock verbs:` problem | B | Pass | macOS 27.2 (26B123), 2026-11-14, at 1dce2c1: the Dock line as expected, no problem lines, exit 0 |
 | S0-15 | Team ids for DockDoor, DockDoor Pro, HyperDock, Dock Mate and DockView 2: download each into its own new, empty folder and run `codesign -dv --verbose=2` on the `.app` without opening it. Then fill `KnownDockTools` and STEP0-NOTES' S0-15 table | | Pending | None is installed on this Mac; until then K1 matches by bundle id only |
 | S0-32 | DockDoor as a black box, best in a separate macOS account: read every setting's default from its Settings UI, quit and remove it. Check each DockDoor value in the guide's Switching from DockDoor table | | Pending | The table was written from the plan only (D1). Its source is never opened |
@@ -89,11 +96,11 @@ remain pending; see [the Block 3 measurements](STEP0-NOTES.md#block-3-on-macos-2
 
 | # | What it needs | Gates | B | Status | Notes |
 |---|---|---|---|---|---|
-| S0-1 | (a) the 15 leg; (b) a folder and a web link in the Dock | R for (a) | B | Pending | (b) **Pass**, 27.2.1: the folder had a file URL; the web link had the URL-item subrole and no AX URL value. Neither was a running app. (a) still needs 15. |
-| S0-2 | Hover with the Dock bottom, left and right, magnification, auto-hide, two copies of one app, a translocated app. 15 leg | R for 15 | B | Pending | macOS 27.2, 2026-11-17: bottom **Pass** (27 of 27 tiles, p95 6.1 ms against 50 ms). Two copies get separate tiles, so the “· 2 instances” header isn't built; PC-5 maps each copy separately. Left: left, right, magnification, auto-hide (Block 3), translocation, 15 |
+| S0-1 | (a) the 26 leg; (b) a folder and a web link in the Dock | R for (a) | B | Pending | (b) **Pass**, 27.2.1: the folder had a file URL; the web link had the URL-item subrole and no AX URL value. Neither was a running app. (a) still needs 26. |
+| S0-2 | Hover with the Dock bottom, left and right, magnification, auto-hide, two copies of one app, a translocated app. 26 leg | R for 26 | B | Pending | macOS 27.2, 2026-11-17: bottom **Pass** (27 of 27 tiles, p95 6.1 ms against 50 ms). Two copies get separate tiles, so the “· 2 instances” header isn't built; PC-5 maps each copy separately. Left: left, right, magnification, auto-hide (Block 3), translocation, 26 |
 | S0-3 | `killall Dock` ×10, sleep, lock, fast user switching, display changes | R | B | Pending | Restart leg **Pass**, 27.2.1: Snaptic reported attached to all 10 replacement processes within 1.7 s each; no silent reattaches. Sleep, lock, user switching and display changes remain. |
-| S0-4 | Our window on another Space and full screen; a 5K display; no Screen Recording. 15 leg | R for 15 | B | Pending | |
-| S0-5 | (a) a probe tile in Mission Control or App Exposé; (b) a symbolic hotkey round trip across a logout. 15 leg | R for 15 | B | Pending | (a) on macOS 27.2, 2026-11-14: **Fail** for the plan's `.managed` window (a tile in Mission Control, and in App Exposé with Snaptic frontmost); fixed by PC-4 (`.transient`), which passes both (App Exposé retest 2026-11-17). Left: (b), and the 15 leg (Mission Control and App Exposé too). Details in STEP0-NOTES |
+| S0-4 | Our window on another Space and full screen; a 5K display; no Screen Recording. 26 leg | R for 26 | B | Pending | |
+| S0-5 | (a) a probe tile in Mission Control or App Exposé; (b) a symbolic hotkey round trip across a logout. 26 leg | R for 26 | B | Pending | (a) on macOS 27.2, 2026-11-14: **Fail** for the plan's `.managed` window (a tile in Mission Control, and in App Exposé with Snaptic frontmost); fixed by PC-4 (`.transient`), which passes both (App Exposé retest 2026-11-17). Left: (b), and the 26 leg (Mission Control and App Exposé too). Details in STEP0-NOTES |
 | S0-6 | A test panel over the Dock, a full-screen app's Dock and two Spaces; focus never moves | R | B | Pending | macOS 27.2, 2026-11-18: over the Dock, `.statusBar` (25) is above the Dock's window and its name label and below its menu (101), and focus never moved (**Pass**). Left: a full-screen app's Dock and two Spaces (Block 4); Known limitations text if focus moves there |
 | S0-7 | Auto-hide delays and `largesize` 128 | R | B | Pending | 27.2.1: delay 0, modifiers 0 and 0.15, magnification size 128. At rest the tiles were below the display and selection was empty in both cases. Reveal, panel entry/exit and the magnified panel anchor still need pointer input. |
 | S0-8 | 10 min idle (the display sleeps), then 50 raises | R | B | Pending | |
@@ -104,15 +111,15 @@ remain pending; see [the Block 3 measurements](STEP0-NOTES.md#block-3-on-macos-2
 | S0-13 | Mission Control, App Exposé, Launchpad, Spotlight and Stage Manager while hovering | R | B | Pending | |
 | S0-14 | 20 icons in 2 s; reads during Mission Control, a bounce and magnification | R | B | Pending | macOS 27.2, 2026-11-17: hover-20 (20 of 20, p95 7.4 ms), Mission Control, App Exposé and a bounce **Pass**: reads stay off main, and main's lateness is the same with the reader off. Left: magnification (Block 3) |
 | S0-16 | VoiceOver through the Dock and into the panel | R | | Pending | |
-| S0-17 | The 15 leg (14 or 26 optional) | R | B | Pending | |
+| S0-17 | Run every probe 1,000 times on 26; check for side effects | R | B | Pending | |
 | S0-18 | Owner pids without Screen Recording | R | B | Pending | |
 | S0-19 | Indicators, reminders or alerts during 50 captures per path | R | B | **Pass** | macOS 27.2 (26B123), 2026-11-14: no reminder, alert or notification on either path, so the thumbnails default stays as it is. The screen-recording indicator shows on both, so neither path is quieter and the order stays. Known limitations gained its sentence. Details in STEP0-NOTES |
 | S0-20 | Taps: focus return, ⌥⇥ with both taps, a 30 s Accessibility revoke | R | B | Pending | macOS 27.2, 2026-11-18: (a) a key panel gets keys and focus returns, but becoming key activates the app, so the keys tap stays; (b) **Pass**: arrows reach the switcher while the Dock keys tap stands aside, as built. Left: (c) (Block 5) |
 | S0-21 | 20 diagonal moves to the far card, magnification off and on | R | | Accepted exception (off) | macOS 27.2, 2026-11-18, magnification off: 19 of 20 (one fast, flat start swapped to the next tile); accepted by PC-7(A), 2026-11-30. Left: magnification on (Block 3) |
 | S0-22 | The pointer on an app's icon while it quits | R | | Pass | macOS 27.2, 2026-11-18: the quit tile shrinks in place over about 540 ms, the tiles after it move half a tile, and the Dock sends no new selection while the pointer is still; `appTerminated` and the 8-pt lockout cover it |
 | S0-23 | Reads without Screen Recording; an untitled other-Space window; a 50–100 window app | R | B | Pending | |
-| S0-24 | Whether a `.none` panel appears in a screen share. 15 leg | R for 15 | | Pending | macOS 27.2, 2026-11-18: SCK and `screencapture` leave the `.none` panel out (a `.readOnly` control is captured), so no Known limitations text for 27.2. Left: 15, and optionally QuickTime or a meeting |
-| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | 27.2, 2026-11-18: **Fail, fixed** (PLAN §R4): the panel came back after the menu closed and did not return on re-entry. On 27.2.1 the fixture's Dock menu opened and closed through Accessibility with no preview showing. Physical right-click, long press and re-entry on the rebuilt app remain untested; 15 also remains. |
+| S0-24 | Whether a `.none` panel appears in a screen share. 26 leg | R for 26 | | Pending | macOS 27.2, 2026-11-18: SCK and `screencapture` leave the `.none` panel out (a `.readOnly` control is captured), so no Known limitations text for 27.2. Left: 26, and optionally QuickTime or a meeting |
+| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | 27.2, 2026-11-18: **Fail, fixed** (PLAN §R4): the panel came back after the menu closed and did not return on re-entry. On 27.2.1 the fixture's Dock menu opened and closed through Accessibility with no preview showing. Physical right-click, long press and re-entry on the rebuilt app remain untested; 26 also remains. |
 | S0-26 | Window notifications from Safari, a Chromium browser, an Electron app, Finder and Terminal | R | B | Pass (PC-3) | 27.2, 2026-11-17: all five notifications delivered. Minimize/restore were 546–631 ms from the action, at animation completion; the owner accepted that timing reference on 2026-11-30. |
 | S0-27 | 10 raises of other apps' windows, one on another Space | R | | Pending | macOS 27.2, 2026-11-18: 30 of 30 raises from the non-activating panel, 10 each with activate, `yieldActivation` + `activateFrom`, and `AXFrontmost` (**Pass**). Left: another Space (Block 4) |
 | S0-28 | A 1 kHz mouse over the panel | R | | Pending | Needs the hardware |
@@ -122,12 +129,12 @@ remain pending; see [the Block 3 measurements](STEP0-NOTES.md#block-3-on-macos-2
 
 ## M1–M50
 
-| # | Check | B | V | 27.2 | 15 | Already covered | Notes |
+| # | Check | B | V | 27.2 | 26 | Already covered | Notes |
 |---|---|---|---|---|---|---|---|
 | M1 | Switcher with Dock Previews off: ⌥⇥, ⌥\`, search and actions unchanged. Thumbnails as §4.23 describes. Nothing registered beyond today's set (M32). A launch with thumbnails off makes no private capture, the probe included; diagnostics show `hwCapture: notProbed` | B | V | Pending | Pending | CI `--selftest-launch`, `WindowSymbolContractTests` | |
 | M2 | Switcher and Dock Previews on together; turn either off; the other keeps working | B | V | Pending | Pending | `WindowLeaseLedgerTests` | |
 | M3 | Lock, display sleep, system sleep, fast user switching and revoking Screen Recording each purge thumbnails in both modules | B | V | Pending | Pending | `WindowLeaseLedgerTests` | |
-| M4 | ⌘⇥ takeover still works; `Windows.disable.symbolicHotKeys` gives ⌘⇥ back to macOS | B | | Pending | N/A | | Plus one owner leg on macOS 14 or 26 |
+| M4 | ⌘⇥ takeover still works; `Windows.disable.symbolicHotKeys` gives ⌘⇥ back to macOS | B | V | Pending | Pending | | Include the native Intel run |
 | M5 | Switcher: minimized and other-Space windows have thumbnails, or the last-seen one with the badge | B | V | Pending | Pending | `ThumbnailIndexTests` | |
 | M6 | `Windows.disable.hwCapture`: last-seen, then the icon | B | | Pending | N/A | | |
 | M7 | Hover shows previews after the delay; moving along the Dock swaps at once | B | V | Pending | Pending | `DockPreviewPolicyTests` | |
@@ -139,7 +146,7 @@ remain pending; see [the Block 3 measurements](STEP0-NOTES.md#block-3-on-macos-2
 | M13 | Dock on a second display; mixed Retina and non-Retina | B | | Pending | N/A | `DockGeometryTests` | Thumbnails use each display's scale (A5) |
 | M14 | Full-screen app: the Dock's previews appear over it | B | | Pending | N/A | | |
 | M15 | Never stuck: leave fast in every direction, scroll away, ⌘⇥ away, Mission Control | B | V | Pending | Pending | `DockPreviewPolicyTests` | |
-| M16 | Click raises minimized, hidden, other-Space and full-screen windows; again with `Windows.disable.raise` on (other Space only activates the app) | B | V | Pending | Pending | | Plus one owner leg on macOS 14 or 26 |
+| M16 | Click raises minimized, hidden, other-Space and full-screen windows; again with `Windows.disable.raise` on (other Space only activates the app) | B | V | Pending | Pending | | Include the native Intel run |
 | M17 | Middle-click closes; hover buttons; the card menu; Minimize All; Close All | B | V | Pending | Pending | `DockPanelHitTests` | |
 | M18 | Text-only mode without Screen Recording; no prompt on hover | B | V | Pending | Pending | | |
 | M19 | An app with 40 windows: cards shrink a size, then the panel scrolls; no card is out of reach. A 100-window app shows the windows read so far, then “More windows…” as the last cell, which scrolls into reach and VoiceOver reaches. Apps with no open windows show their card | | V | Pending | Pending | `DockPreviewRulesTests` | |
@@ -186,6 +193,6 @@ remain pending; see [the Block 3 measurements](STEP0-NOTES.md#block-3-on-macos-2
   D1).
 - **PC-3, PC-5, PC-6:** the owner's answer, recorded in PLAN §R4, plus the code change when PC-5 takes the
   launch-date mapping or PC-6 takes (a) or (b).
-- **PC-4:** if the `.transient` probe window shows a tile in Mission Control or App Exposé on 15, the AX and Spaces
+- **PC-4:** if the `.transient` probe window shows a tile in Mission Control or App Exposé on 26, the AX and Spaces
   probes become presence-only (PLAN §5's S0-5 answer) and the window goes.
 - **Any Fail:** a PLAN §R4 row, and the fix before release when the row is a Blocker.

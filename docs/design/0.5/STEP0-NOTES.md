@@ -1,5 +1,10 @@
 # 0.5 Dock Previews — S0 results
 
+**0.5 platform decision (2026-11-30):** macOS 26.0 is the minimum; the download remains universal.
+References to 14/15 in the dated measurements describe the previous plan. Those app runs are retired.
+[Carried forward](#carried-forward-owner-or-hardware) and the [release checklist](MANUAL-CHECKS.md#release-sessions) track the
+replacement 26 runs, including native Intel. No earlier result has been credited to 26.
+
 Host: macOS 27.2 (26B123), Apple Silicon (M4 Pro). Displays: an external 2560 × 1440 main display at 1 px per pt,
 frame (0, 0), visible frame (0, 88, 2560 × 1322), plus the built-in 1728 × 1117 pt display at 2 px per pt to its
 left, frame (−1728, 323). No 5K display. Dock: bottom, no auto-hide, no magnification, tile size 62. Spaces: one
@@ -203,15 +208,15 @@ Homebrew cask metadata. No tool's source was read. With every team pending, K1 m
 
 ## Carried forward (owner or hardware)
 
-"Gates" is the item that row must pass before (§5). 15 legs gate R.
+"Gates" is the item that row must pass before (§5). The macOS 26 runs gate R.
 
 | Row | What the owner does | Gates | Blocker |
 |---|---|---|---|
-| S0-1 | (a) macOS 15: rebuild the probe there and record the list, subroles, `AXURL`, frames and running resolution. (b) Folder and link measured on 27.2.1 in Block 3; no repeat needed there | K2 for (b); R for (a), as §5 allows | yes |
-| S0-2 | Hover icons while the harness logs `kAXSelectedChildrenChangedNotification`: Dock left and right; magnification on; auto-hide on; an app run from App Translocation (a quarantined download opened in place). 15 leg too. Done 2026-11-17: bottom and two copies (then PC-5) | K2, K3; R for 15 | yes |
+| S0-1 | (a) macOS 26: rebuild the probe there and record the list, subroles, `AXURL`, frames and running resolution. (b) Folder and link measured on 27.2.1 in Block 3; no repeat needed there | K2 for (b); R for (a), as §5 allows | yes |
+| S0-2 | Hover icons while the harness logs `kAXSelectedChildrenChangedNotification`: Dock left and right; magnification on; auto-hide on; an app run from App Translocation (a quarantined download opened in place). 26 leg too. Done 2026-11-17: bottom and two copies (then PC-5) | K2, K3; R for 26 | yes |
 | S0-3 | Ten Dock restarts passed on 27.2.1. Remaining: sleep and wake; lock and unlock; fast user switching (needs a second account); arrangement and resolution changes. Record re-attach time and `NSWorkspace` notifications | A3 | yes |
-| S0-4 | Our window on a second desktop Space; our window full screen; a 5K display for the 100-call peak; a run without Screen Recording (result recorded, never used). 15 leg; 14 or 26 optional | B1b, A2b; R for 15 | yes |
-| S0-5 | (a) With the probe and capture-probe windows up, open Mission Control and App Exposé and say whether a small black-and-white tile appears. Done on 27.2 (PC-4); left: Mission Control and App Exposé on 15. (b) With permission, the harness turns off one symbolic hotkey; log out and back in; the harness reads it, turns it back on and confirms. 15 leg; 14 or 26 optional | B1b, A2b; R for 15 | yes |
+| S0-4 | Our window on a second desktop Space; our window full screen; a 5K display for the 100-call peak; a run without Screen Recording (result recorded, never used). 26 leg required | B1b, A2b; R for 26 | yes |
+| S0-5 | (a) With the probe and capture-probe windows up, open Mission Control and App Exposé and say whether a small black-and-white tile appears. Done on 27.2 (PC-4); left: Mission Control and App Exposé on 26. (b) With permission, the harness turns off one symbolic hotkey; log out and back in; the harness reads it, turns it back on and confirms. 26 leg required | B1b, A2b; R for 26 | yes |
 | S0-6 | A harness test panel at candidate levels: hover icons (name label showing), then over a full-screen app's revealed Dock; on two Spaces; confirm focus never moves. Done 2026-11-18: the Dock and its label (Block 2); left: the full-screen Dock and two Spaces (Block 4) | A4a | yes |
 | S0-7 | Scripted Dock settings: auto-hide with `autohide-delay` 0; `autohide-time-modifier` 0 and 0.15; magnification with `largesize` 128. Hover and leave; the harness logs frames and selection | K3 | yes |
 | S0-8 | Leave the Mac idle 10 min with the harness attached (the display should sleep), then allow 50 scripted raises through the harness's copy of `bringToFront` (calls the raise trio). `pmset -g assertions` and `HIDIdleTime` are logged | B1b, A3 | yes |
@@ -223,14 +228,15 @@ Homebrew cask metadata. No tool's source was read. With every team pending, K1 m
 | S0-14 | Magnification while the harness reads the Dock (Block 3). Done 2026-11-17: hover-20, Mission Control, App Exposé and a launch bounce | A3 | yes |
 | S0-15 | Team ids: download each tool's release into its own new, empty folder and run `codesign -dv --verbose=2` on the `.app` without opening it. Confirm HyperDock's current bundle id the same way | K1 ships bundle ids only; teams added at R | no |
 | S0-16 | VoiceOver on (⌘F5): move through the Dock (VO-D), reach the harness panel, note announcements; VoiceOver off | K3 | no |
+| S0-17 | Repeat the 1,000-call probe batches on macOS 26; compare window order, Spaces and symbolic hotkey state before and after each batch, as in the 27.2 run | R | yes |
 | S0-18 | Run the harness from a terminal app without Screen Recording (or turn it off for the host and back on): owner pid for minimized and other-Space windows | K4 | yes |
 | S0-19 | Watch the menu bar and screen while the harness takes 50 captures per path of on-screen and minimized windows; report any indicator, "bypass the private window picker" reminder or Remote Desktop alert. tccd CPU is logged | A2a | yes |
 | S0-20 | Allow taps: (a) type into a harness key panel and see focus return; (b) with both taps installed, press ⌥⇥ then arrows; (c) turn off Accessibility for the harness host with the tap on, wait 30 s, turn it back on. Done 2026-11-18: (a) and (b) (Block 2); left: (c) (Block 5) | A5 | yes |
 | S0-21 | 20 diagonal moves from an icon to the far card of the harness panel, magnification off, then on. Done 2026-11-18 with magnification off (19 of 20, PC-7); PC-7(A) accepted; magnification on in Block 3 | K3 | no |
 | S0-22 | Rest the pointer on a harness test app's Dock icon while the harness quits it. Done 2026-11-18 (Block 2) | K3 | no |
 | S0-23 | Without Screen Recording (as S0-18); an untitled window on another Space (Block 4); optionally a real app with 50–100 windows | K4, A3 | yes |
-| S0-24 | Start a screen share (QuickTime screen recording or a browser meeting) and say whether the harness's `.none` panel appears in it. 15 leg too. Done 2026-11-18 on 27.2 through SCK and `screencapture` (Block 2); left: the 15 leg, and optionally QuickTime or a meeting | A2a; R for 15 | no |
-| S0-25 | With the harness panel up: right-click an icon, long-press, click the frontmost app's icon, drag a file onto an icon. The harness logs the Dock's menu notifications. Done 2026-11-18 (two fixes); left: recheck the right-click and the press with a rebuilt app | K3 | yes |
+| S0-24 | Start a screen share (QuickTime screen recording or a browser meeting) and say whether the harness's `.none` panel appears in it. 26 leg too. Done 2026-11-18 on 27.2 through SCK and `screencapture` (Block 2); left: the 26 leg, and optionally QuickTime or a meeting | A2a; R for 26 | no |
+| S0-25 | With the harness panel up: right-click an icon, long-press, click the frontmost app's icon, drag a file onto an icon. The harness logs the Dock's menu notifications. Done 2026-11-18 (two fixes); left: verify dismissal and re-entry with the rebuilt app on 27.2 and 26 | K3 | yes |
 | S0-26 | Done 2026-11-17 (Chrome isn't installed, so a Chromium-based browser stood in). PC-3(A) accepted 2026-11-30 | A1b | yes |
 | S0-27 | Allow the harness to raise windows of other apps with `kAXRaiseAction` plus activate from its non-activating panel, 10 times, including one on another Space. Done 2026-11-18 on the current Space, 3 ways (Block 2); left: another Space (Block 4) | A4b | no |
 | S0-28 | A 1 kHz mouse moving over the harness panel while CPU is logged | A4a | no |
@@ -239,9 +245,8 @@ Homebrew cask metadata. No tool's source was read. With every team pending, K1 m
 | S0-31 | 8 h soak of the R build: sleep and wake, a light/dark switch, a display change, another app's screen share, full screen in and out, an app hung across sleep | R | yes |
 | S0-32 | Install DockDoor (best in a separate macOS account), read every setting's default from its Settings UI, quit and remove it. Its source is never opened | D1 | no |
 
-The 15 legs (S0-1, S0-2, S0-4, S0-5, S0-17, S0-24) are owner checks before R. The 14 or 26 legs of S0-4, S0-5 and
-S0-17 are optional, and M4 and M16 each get one owner leg on 14 or 26 at R. If the S0-1 or S0-2 15 leg fails, Dock
-Previews comes out of 0.5.0 late, so run it as early as a 15 Mac or VM allows.
+Run S0-1 and S0-2 as early as possible on 26: their failure changes whether Dock Previews ships. S0-4, S0-5
+and S0-17 provide the evidence to qualify private capture on 26. M4 and M16 must also run on native Intel on 26.
 
 ## Owner session
 
@@ -298,15 +303,15 @@ screenshot of System Settings › Displays › Arrange; the Privacy grants for A
    was made for this]; S0-10 recapture after wake. Last, S0-5b: one symbolic hotkey off [permission], log out and in [hands], then the harness
    turns it back on and confirms all 256 ids match the record from before.
 7. **Elsewhere, separate sittings** [hardware].
-   - macOS 15 Mac or VM: S0-1, S0-2, S0-4, S0-5, S0-17, S0-24 (60 min).
-   - Optional 14 or 26: S0-4, S0-5, S0-17 (30 min); S0-30 on 26.3+ (5 min).
+   - macOS 26 Mac: S0-1, S0-2, S0-4, S0-5, S0-17, S0-24 and S0-25. Run S0-30 on 26.3 or later.
+   - Native Intel Mac on 26: the [qualification row](MANUAL-CHECKS.md#release-sessions), including M4, M16 and M30. This can be the same Mac.
    - A 5K display: the S0-4 peak (10 min).
    - An iPad: Sidecar for S0-10 (10 min).
    - S0-32 DockDoor black box, in a separate account (20 min).
    - S0-15 `codesign -dv` on downloads (10 min).
    - S0-31: 8 h soak of the R build, unattended.
 
-**Time:** Blocks 1–6 take about 2 h 50 min on this Mac. Block 7 takes about 2 h 25 min, plus the 8 h soak at R.
+**Time:** Blocks 1–6 take about 2 h 50 min on this Mac. Budget Block 7 separately for the macOS 26 and native Intel sessions, peripherals and the 8 h soak at R.
 
 ### Block 3 on macOS 27.2.1
 

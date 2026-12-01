@@ -101,7 +101,7 @@ final class DockPauseRulesTests: XCTestCase {
     }
 
     private func reports(_ state: WindowSymbolState = .available) -> [WindowSymbolReport] {
-        WindowSymbolID.allCases.map { WindowSymbolReport(name: $0.rawValue, state: state) }
+        WindowSymbolID.allCases.map { WindowSymbolReport(id: $0, name: $0.rawValue, state: state) }
     }
 
     private func allProbed(_ build: String) -> [WindowSymbolID: String] {

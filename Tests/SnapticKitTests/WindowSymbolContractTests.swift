@@ -298,11 +298,12 @@ final class WindowSymbolContractTests: XCTestCase {
 
     func testOSGateOnVerifiedAndUnverifiedMajors() {
         for id in WindowSymbolID.allCases {
-            XCTAssertTrue(WindowOSGate.allows(id, major: 15), "\(id)")
             XCTAssertTrue(WindowOSGate.allows(id, major: 27), "\(id)")
-            XCTAssertFalse(WindowOSGate.allows(id, major: 13), "\(id)")
+            for major in [14, 15, 25] {
+                XCTAssertFalse(WindowOSGate.allows(id, major: major), "\(id) on unsupported macOS \(major)")
+            }
         }
-        for major in [14, 26, 28] {
+        for major in [26, 28] {
             XCTAssertFalse(WindowOSGate.allows(.hwCapture, major: major), "the capture waits for a verified major")
             for id in WindowSymbolID.allCases where id != .hwCapture {
                 XCTAssertTrue(WindowOSGate.allows(id, major: major), "0.4's \(id) runs on \(major)")
@@ -345,9 +346,9 @@ final class WindowSymbolContractTests: XCTestCase {
 
     func testLaunchLines() {
         let reports = [
-            WindowSymbolReport(name: "CGSHWCaptureWindowList", state: .available),
-            WindowSymbolReport(name: "MainConnectionID", state: .available, variant: .sls),
-            WindowSymbolReport(name: "CopySpacesForWindows", state: .unavailable, variant: .cgs),
+            WindowSymbolReport(id: .hwCapture, name: "CGSHWCaptureWindowList", state: .available),
+            WindowSymbolReport(id: .mainConnection, name: "MainConnectionID", state: .available, variant: .sls),
+            WindowSymbolReport(id: .copySpaces, name: "CopySpacesForWindows", state: .unavailable, variant: .cgs),
         ]
         XCTAssertEqual(WindowSymbolContract.launchLines(reports, secureInput: .off), [
             "selftest-launch: windows CGSHWCaptureWindowList available",
@@ -362,24 +363,44 @@ final class WindowSymbolContractTests: XCTestCase {
     }
 
     func testSelfTestVerdict() {
-        let ok = [WindowSymbolReport(name: "A", state: .available), WindowSymbolReport(name: "B", state: .available)]
+        let ok = [WindowSymbolReport(id: .hwCapture, name: "A", state: .available),
+                  WindowSymbolReport(id: .copySpaces, name: "B", state: .available)]
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(ok, secureInput: .off, expect: nil), [])
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(ok, secureInput: .off, expect: "available"), [])
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(ok, secureInput: .unknown, expect: "available").count, 1)
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(ok, secureInput: .unknown, expect: nil), [])
-        let mixed = [WindowSymbolReport(name: "A", state: .available), WindowSymbolReport(name: "B", state: .disabled)]
+        let mixed = [WindowSymbolReport(id: .hwCapture, name: "A", state: .available),
+                     WindowSymbolReport(id: .copySpaces, name: "B", state: .disabled)]
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(mixed, secureInput: .off, expect: "available"),
                        ["expected window symbol B available, found disabled"])
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(mixed, secureInput: .off, expect: nil), [])
-        let poisoned = [WindowSymbolReport(name: "A", state: .poisoned)]
+        let poisoned = [WindowSymbolReport(id: .hwCapture, name: "A", state: .poisoned)]
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(poisoned, secureInput: .off, expect: nil),
                        ["window symbol A is poisoned"])
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(ok, secureInput: .off, expect: "poisoned").count, 1)
         XCTAssertEqual(WindowSymbolContract.selfTestProblems(ok, secureInput: .off, expect: "yes").count, 1)
     }
 
+    func testMacOS26LaunchExpectsOnlyHardwareCaptureToBeUnavailable() {
+        let reports = WindowSymbolID.allCases.map {
+            WindowSymbolReport(id: $0, name: $0.rawValue, state: $0 == .hwCapture ? .unavailable : .available)
+        }
+        func problems(_ reports: [WindowSymbolReport]) -> [String] {
+            WindowSymbolContract.selfTestProblems(reports, secureInput: .off, expect: "availableExceptCapture")
+        }
+        XCTAssertEqual(problems(reports), [])
+        for id in [WindowSymbolID.hwCapture, .copySpaces] {
+            let broken = reports.map { report -> WindowSymbolReport in
+                var report = report
+                if report.id == id { report.state = id == .hwCapture ? .available : .unavailable }
+                return report
+            }
+            XCTAssertEqual(problems(broken).count, 1)
+        }
+    }
+
     func testPoisonPathVerdict() {
-        let all = WindowSymbolID.allCases.map { WindowSymbolReport(name: $0.rawValue, state: .poisoned) }
+        let all = WindowSymbolID.allCases.map { WindowSymbolReport(id: $0, name: $0.rawValue, state: .poisoned) }
         XCTAssertEqual(WindowSymbolContract.poisonProblems(all), [])
         XCTAssertEqual(WindowSymbolContract.poisonLine([]), "selftest-launch: windows poison path ok")
         var one = all

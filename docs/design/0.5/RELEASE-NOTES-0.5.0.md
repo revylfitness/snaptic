@@ -2,6 +2,8 @@
 
 **New: Dock Previews.** Point at an app in the Dock, and its windows appear next to the Dock, including minimized and hidden ones. Click one to bring it forward. It is off until you turn it on, and without Screen Recording it shows window titles instead of pictures. The Window Switcher gets thumbnails of minimized windows and windows on other Spaces too. Details are in the [README](https://github.com/revylfitness/snaptic/blob/main/README.md#dock-previews).
 
+**Compatibility:** Snaptic 0.5 requires **macOS Tahoe 26.0 or later**. One download runs natively on Apple silicon and Intel. On macOS 14 Sonoma or 15 Sequoia, stay on [Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0); the updater won’t offer 0.5.
+
 ## New: Dock Previews
 
 - **Off by default.** Turn it on with **Use Dock Previews** on its page in Settings, in General, or on the “New: Dock Previews” card. New users can turn it on in onboarding.
@@ -59,5 +61,5 @@ Dock Previews was built and unit-tested on macOS 27.2. These checks (the manual 
 - The Dock at the bottom, left, and right, hidden automatically and magnified, on several displays; Stage Manager.
 - Sleep, wake, locking, and Dock restarts.
 - Running beside DockDoor and HyperDock, and with VoiceOver.
-- Thumbnails of minimized windows and windows on other Spaces on macOS 14, 15, 26, and 27, and the screen-recording indicator on 14, 15, and 26.
+- Thumbnails of minimized windows and windows on other Spaces on macOS 26 and 27, and the screen-recording indicator on 26. The macOS 26 session includes a native Intel Mac.
 - Keys in previews and Dock click actions.

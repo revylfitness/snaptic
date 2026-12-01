@@ -121,10 +121,10 @@ package enum WindowSymbolState: String, CaseIterable, Sendable {
 
 /// The OS gate (§4.12 step 2; X2-2, X3-1): only what's new in 0.5 waits for a verified major.
 package enum WindowOSGate {
-    /// Majors S0 has run on (15 and 27 in 0.5.0). 14 and 26 join only when STEP0-NOTES records their legs.
-    package static let verifiedMajors: Set<Int> = [15, 27]
-    /// 0.4's floor: its symbols run on every major from here up, verified or not.
-    package static let minimumMajor = 14
+    /// Add 26 only after the capture, symbol and side-effect probes (S0-4/5/17) pass on that major.
+    package static let verifiedMajors: Set<Int> = [27]
+    /// Existing window features keep working on every supported major, verified or not.
+    package static let minimumMajor = 26
 
     package static func isVerified(major: Int) -> Bool { verifiedMajors.contains(major) }
 
@@ -152,6 +152,7 @@ package struct WindowSymbolLookup: Equatable, Sendable {
 
 /// One symbol's state as diagnostics and the selftest report it.
 package struct WindowSymbolReport: Equatable, Sendable {
+    package let id: WindowSymbolID
     /// The C name (an alias pair's name without its `SLS`/`CGS` prefix).
     package var name: String
     package var state: WindowSymbolState
@@ -159,7 +160,9 @@ package struct WindowSymbolReport: Equatable, Sendable {
     /// Found outside its image (reported on an unverified major; `unavailable` on a verified one).
     package var imageMoved: Bool
 
-    package init(name: String, state: WindowSymbolState, variant: WindowSymbolVariant? = nil, imageMoved: Bool = false) {
+    package init(id: WindowSymbolID, name: String, state: WindowSymbolState,
+                 variant: WindowSymbolVariant? = nil, imageMoved: Bool = false) {
+        self.id = id
         self.name = name
         self.state = state
         self.variant = variant
@@ -535,7 +538,7 @@ package enum WindowSymbolContract {
 
     // MARK: Selftest (P-8, P2-7, P2-18, D2-12)
 
-    /// `SNAPTIC_SELFTEST_EXPECT_WINDOWS_API`: unset, the lines are only reported. CI on macOS 15 sets `available`.
+    /// `SNAPTIC_SELFTEST_EXPECT_WINDOWS_API`: CI on 26 expects only private hardware capture to be unavailable.
     package static let expectVariable = "SNAPTIC_SELFTEST_EXPECT_WINDOWS_API"
 
     package static func launchLine(_ report: WindowSymbolReport) -> String {
@@ -555,11 +558,14 @@ package enum WindowSymbolContract {
                                          expect: String?) -> [String] {
         var problems = reports.filter { $0.state == .poisoned }.map { "window symbol " + $0.name + " is poisoned" }
         guard let expect else { return problems }
-        guard let wanted = WindowSymbolState(rawValue: expect), wanted != .poisoned else {
-            return problems + [expectVariable + " must be available, unavailable or disabled"]
+        let exceptCapture = expect == "availableExceptCapture"
+        guard let wanted = exceptCapture ? .available : WindowSymbolState(rawValue: expect), wanted != .poisoned else {
+            return problems + [expectVariable + " must be available, availableExceptCapture, unavailable or disabled"]
         }
-        for report in reports where report.state != wanted && report.state != .poisoned {
-            problems.append("expected window symbol " + report.name + " " + wanted.rawValue
+        for report in reports where report.state != .poisoned {
+            let expected: WindowSymbolState = exceptCapture && report.id == .hwCapture ? .unavailable : wanted
+            guard report.state != expected else { continue }
+            problems.append("expected window symbol " + report.name + " " + expected.rawValue
                             + ", found " + report.state.rawValue)
         }
         if wanted == .available && secureInput == .unknown {

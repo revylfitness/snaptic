@@ -9,7 +9,7 @@
 Switch between windows, not apps · Take charge of every display · Keep your Mac awake · Tidy up the menu bar · Preview windows from the Dock
 
 [![Latest release](https://img.shields.io/github/v/release/revylfitness/snaptic?label=release&color=0a84ff)](https://github.com/revylfitness/snaptic/releases/latest)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111111?logo=apple&logoColor=white)](#install)
+[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-111111?logo=apple&logoColor=white)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34c759)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/revylfitness/snaptic/total?color=8e8e93)](https://github.com/revylfitness/snaptic/releases)
 
@@ -33,14 +33,16 @@ Everything is included and nothing is behind a paywall. No accounts, telemetry, 
 
 ## Install
 
+Snaptic 0.5 requires **macOS Tahoe 26.0 or later**. The same download runs natively on Apple silicon and Intel. On macOS 14 Sonoma or 15 Sequoia, use **[Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0)**; the updater won’t offer 0.5 on those systems.
+
 1. Download **[Snaptic.dmg](https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg)** from the [latest release](https://github.com/revylfitness/snaptic/releases/latest).
 2. Drag Snaptic into Applications, and open it from there.
 3. Choose the modules you want. Snaptic asks only for the permissions those modules need.
 
-Snaptic runs on **macOS 14 Sonoma or later**, on Apple silicon and Intel. Releases are signed with a Developer ID and notarized by Apple, and they keep themselves up to date with [Sparkle](https://sparkle-project.org), but only if you allow it.
+Releases are signed with a Developer ID and notarized by Apple, and they keep themselves up to date with [Sparkle](https://sparkle-project.org), but only if you allow it.
 
 > [!NOTE]
-> On 0.3.1 or earlier, download the latest release by hand once: 0.3.0 and earlier can’t update themselves, and 0.3.1 doesn’t start. Snaptic updates itself after that, and macOS asks you to allow Accessibility and Screen Recording again one time. See [Upgrading and downgrading](docs/guide.md#upgrading-and-downgrading).
+> On 0.3.1 or earlier, download the compatible release above by hand once: 0.3.0 and earlier can’t update themselves, and 0.3.1 doesn’t start. Snaptic updates itself after that, and macOS asks you to allow Accessibility and Screen Recording again one time. See [Upgrading and downgrading](docs/guide.md#upgrading-and-downgrading).
 
 ## Window Switcher
 
@@ -175,7 +177,7 @@ Click the arrow **‹** to hide the menu bar icons to its left, and click it aga
 Snaptic never moves another app’s icon. You arrange icons yourself by holding **⌘** and dragging them in the menu bar:
 
 ```
-macOS 14–26                                      macOS 27
+macOS 26                                         macOS 27
   ⋮  [A] [B]  |  [C] [D]  ‹  [E] [S]  ◷ 9:41       ⋮  [A] [B]  [C] [D]  ‹  [E] [S]  ◷ 9:41
   └always┘   └─hidden─┘     └shown─┘               └always┘   └hidden─┘     └shown─┘
 ```
@@ -186,7 +188,7 @@ macOS 14–26                                      macOS 27
 - **It fails safe.** Whenever Snaptic can’t be sure hiding is safe, your icons are shown. If Snaptic quits, crashes, or is force quit, they come back within about 2 seconds.
 - **Camera and microphone dots stay visible.** On macOS 27, your icons are shown while an app uses the camera or microphone, then hidden again afterwards.
 
-On macOS 27, Snaptic asks macOS itself to hide icons and needs Accessibility. On macOS 14–26, it widens a divider to push hidden icons off the screen, and hiding needs no permission. While Hidden Bar, Bartender, Ice, or Thaw runs, Hidden Icons pauses.
+On macOS 27, Snaptic asks macOS itself to hide icons and needs Accessibility. On macOS 26, it widens a divider to push hidden icons off the screen, and hiding needs no permission. While Hidden Bar, Bartender, Ice, or Thaw runs, Hidden Icons pauses.
 
 [Read more in the Hidden Icons guide →](docs/guide.md#hidden-icons) · [Switching from Hidden Bar →](docs/guide.md#switching-from-hidden-bar)
 
@@ -222,7 +224,7 @@ Snaptic asks only for what the features you turned on need, and only when you tu
 
 | Permission | Needed for |
 |---|---|
-| **Accessibility** (Device Control and Data Access on macOS 27) | The window switcher, Dock Previews, brightness and volume keys, Awake’s pointer movement, and Hidden Icons on macOS 27 (on 14–26, only its hidden-icon list). |
+| **Accessibility** (Device Control and Data Access on macOS 27) | The window switcher, Dock Previews, brightness and volume keys, Awake’s pointer movement, and Hidden Icons on macOS 27 (on 26, only its hidden-icon list). |
 | **Screen Recording** | Switcher and Dock Previews thumbnails, the switcher’s preview, and Picture in Picture. |
 | **Removable Volumes** | Drive Alive, the first time it writes to a drive. |
 
@@ -268,7 +270,7 @@ snaptic dock pause 30m                  # no Dock previews for half an hour
 
 ## Build from source
 
-You need Xcode 16.4 or later, or its Command Line Tools.
+Use Xcode 26 or later, or its Command Line Tools, to build for your Mac. The universal release build uses full Xcode 26.6.
 
 ```bash
 git clone https://github.com/revylfitness/snaptic.git

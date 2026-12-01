@@ -163,7 +163,7 @@ final class CrashGuardTests: XCTestCase {
 
     func testVerifiedAfterTwentySuccessesOnAVerifiedMajorOnly() {
         XCTAssertTrue(CrashGuard.shouldMarkVerified(.copySpaces, successes: 20, major: 27, alreadyVerified: false))
-        XCTAssertTrue(CrashGuard.shouldMarkVerified(.layoutType, successes: 25, major: 15, alreadyVerified: false))
+        XCTAssertTrue(CrashGuard.shouldMarkVerified(.layoutType, successes: 25, major: 27, alreadyVerified: false))
         XCTAssertFalse(CrashGuard.shouldMarkVerified(.copySpaces, successes: 19, major: 27, alreadyVerified: false))
         XCTAssertFalse(CrashGuard.shouldMarkVerified(.copySpaces, successes: 20, major: 26, alreadyVerified: false),
                        "0.4's symbols are never marked verified on an unverified major")

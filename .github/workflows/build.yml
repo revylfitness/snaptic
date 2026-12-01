@@ -41,6 +41,7 @@ env:
   SU_NEXT_PUBLIC_ED_KEY: ""
   SU_NEXT_KEY_TAG: ""
   SPARKLE_ARCHIVE: Snaptic.zip
+  MIN_MACOS_VERSION: "26.0"
   FEED_URL: https://github.com/revylfitness/snaptic/releases/latest/download/appcast.xml
   # Sparkle 2.10.0 as the SwiftPM artifact ships it (Sparkle-for-Swift-Package-Manager.zip, checksum
   # 17e28312b8e18ab7cdbbe09a6fb28cc55a5479ec6c371dbc07cdecd2a14fd959), before Snaptic signs it.
@@ -83,8 +84,8 @@ jobs:
       # E3: the workflows themselves, with shellcheck over every run: block. actionlint is pinned by its checksum.
       - name: actionlint
         env:
-          ACTIONLINT_URL: https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
-          ACTIONLINT_SHA256: 023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757
+          ACTIONLINT_URL: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
           set -euo pipefail
           if ! command -v curl >/dev/null || ! command -v shellcheck >/dev/null; then
@@ -119,7 +120,7 @@ jobs:
   # two bundles (E3): build/Snaptic.app (ad hoc, without Sparkle: every test and self-test runs on it) and, on every
   # push, build/release/Snaptic.app (the same binary with Sparkle embedded, never run or signed here; r3 C3-3).
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: read
@@ -132,9 +133,9 @@ jobs:
       # One exact Xcode, so the compiler and SDK can't change underneath us.
       - name: Select Xcode
         run: |
-          XCODE=/Applications/Xcode_16.4.app
+          XCODE=/Applications/Xcode_26.6.app
           if [ ! -d "$XCODE" ]; then
-            echo "Xcode 16.4 is not on this runner image. Available:"
+            echo "Xcode 26.6 is not on this runner image. Available:"
             ls -d /Applications/Xcode*.app
             exit 1
           fi
@@ -144,8 +145,7 @@ jobs:
 
       # The workflow rules need PyYAML, which the image lacks (r3 C3-2): a throwaway virtual environment gets one
       # pinned release by its wheels' hashes, and LINT_REQUIRE_YAML makes a missing one fail rather than skip.
-      # The venv uses the selected Xcode's python3 (3.9 with Xcode 16.4), not the image's: the image moved python3 to
-      # 3.15 (macos-15-arm64 20261104), which PyYAML 6.0.3 has no wheel for, and the pinned Xcode keeps this one fixed.
+      # Use the pinned Xcode's Python. The runner's default Python 3.15 has no PyYAML 6.0.3 wheel.
       - name: Lint
         env:
           LINT_REQUIRE_YAML: "1"
@@ -231,8 +231,8 @@ jobs:
 
       # 0.3.1 E3: ModuleHost and the updater gate come up (token-gated; the user's settings are put back afterwards).
       # The debug build may find Sparkle next to it, so this run doesn't check which way the gate went.
-      # 0.4 H8: macOS 15 has no MenuBarClientCore, so the Hidden Icons shim must report unavailable (and the debug
-      # build forces its poison path).
+      # macOS 26 uses the Hidden Icons divider and the window-capture fallback. Check the other window symbols
+      # individually; the debug build also exercises the poison paths.
       - name: Launch self-test (debug)
         timeout-minutes: 2
         run: |
@@ -242,7 +242,7 @@ jobs:
           printf '%s\n' "$token" > "$dir/token"
           chmod 600 "$dir/token"
           SNAPTIC_SELFTEST_TOKEN="$token" SNAPTIC_SELFTEST_EXPECT_ICONS_SHIM=unavailable \
-            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=available \
+            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=availableExceptCapture \
             .build/debug/Snaptic --selftest-launch "$dir/token" 2>&1 | tee -a selftest.log
 
       # 0.3 R5-5: connection holds, the held pool, pings and the edge rules, against a bare control server.
@@ -298,11 +298,10 @@ jobs:
           printf '%s\n' "$token" > "$dir/token"
           chmod 600 "$dir/token"
           SNAPTIC_SELFTEST_TOKEN="$token" SNAPTIC_SELFTEST_EXPECT_SPARKLE=absent SNAPTIC_SELFTEST_EXPECT_ICONS_SHIM=unavailable \
-            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=available \
+            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=availableExceptCapture \
             build/Snaptic.app/Contents/MacOS/Snaptic --selftest-launch "$dir/token" 2>&1 | tee -a selftest.log
 
-      # The app's startup checks and launch, optimized and under AddressSanitizer: a read of freed memory is caught on
-      # macOS 15 too, where the freed bytes usually survive (0.3.1 shipped one that macOS 26 and later expose).
+      # Run the optimized startup path under AddressSanitizer; 0.3.1 shipped a launch-time use-after-free.
       - name: Launch self-test under AddressSanitizer (optimized)
         if: github.event_name == 'push'
         timeout-minutes: 30
@@ -371,7 +370,7 @@ jobs:
   rehearse:
     needs: build
     if: github.event_name == 'push'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     permissions:
       contents: read
@@ -409,6 +408,20 @@ jobs:
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/release/Snaptic.app"
+          # Validate the unsigned release artifact before either rehearsal or Developer ID signing.
+          BIN="$APP/Contents/MacOS/Snaptic"
+          [ "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "$MIN_MACOS_VERSION" ] \
+            || { echo "Snaptic.app must require macOS $MIN_MACOS_VERSION." >&2; exit 1; }
+          archs=$(lipo -archs "$BIN")
+          case "$archs" in
+            "arm64 x86_64"|"x86_64 arm64") ;;
+            *) echo "Snaptic must contain arm64 and x86_64; found '$archs'." >&2; exit 1 ;;
+          esac
+          for arch in arm64 x86_64; do
+            target=$(xcrun vtool -arch "$arch" -show-build "$BIN" | awk '$1 == "platform" { os=$2 } $1 == "minos" { print os, $2 }')
+            [ "$target" = "MACOS $MIN_MACOS_VERSION" ] \
+              || { echo "$arch targets '$target'; expected MACOS $MIN_MACOS_VERSION." >&2; exit 1; }
+          done
           FW="$APP/Contents/Frameworks/Sparkle.framework"
           check() {
             local actual
@@ -507,7 +520,7 @@ jobs:
           BIN="$RUNNER_TEMP/selftest/Snaptic.app/Contents/MacOS/Snaptic"
           SNAPTIC_SELFTEST_TOKEN="$token" "$BIN" --selftest-controls "$dir/token" 2>&1 | tee -a selftest.log
           SNAPTIC_SELFTEST_TOKEN="$token" SNAPTIC_SELFTEST_EXPECT_SPARKLE=loaded \
-            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=available \
+            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=availableExceptCapture \
             "$BIN" --selftest-launch "$dir/token" 2>&1 | tee -a selftest.log
 
       # A throwaway Ed25519 key stands in for the appcast secret. It is the current key, and the pinned key (the one
@@ -652,7 +665,7 @@ jobs:
           }
 
           let args = CommandLine.arguments
-          guard args.count == 7 else { fail("usage: <public key> <appcast> <archive> <url> <version> <build>") }
+          guard args.count == 8 else { fail("usage: <public key> <appcast> <archive> <url> <version> <build> <minimum macOS>") }
           guard let keyData = Data(base64Encoded: args[1]),
                 let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData) else { fail("bad public key") }
           guard let feed = FileManager.default.contents(atPath: args[2]),
@@ -683,6 +696,15 @@ jobs:
               item.elements(forLocalName: name, uri: sparkle).first?.stringValue
                   ?? enclosure.attribute(forLocalName: name, uri: sparkle)?.stringValue
           }
+          // Sparkle reads the OS and hardware requirements from item elements. Both architectures must be eligible.
+          let minimums = item.elements(forLocalName: "minimumSystemVersion", uri: sparkle)
+          guard minimums.count == 1, minimums[0].stringValue == args[7] else {
+              fail("the item must have exactly one sparkle:minimumSystemVersion of \(args[7])")
+          }
+          guard item.elements(forLocalName: "hardwareRequirements", uri: sparkle).isEmpty,
+                item.elements(forLocalName: "maximumSystemVersion", uri: sparkle).isEmpty else {
+              fail("the item must not restrict hardware or set a maximum macOS version")
+          }
           guard value("version") == args[6] else { fail("sparkle:version isn't \(args[6])") }
           guard value("shortVersionString") == args[5] else { fail("sparkle:shortVersionString isn't \(args[5])") }
           guard enclosure.attribute(forName: "url")?.stringValue == args[4] else { fail("the enclosure URL isn't \(args[4])") }
@@ -696,7 +718,7 @@ jobs:
           SWIFT
           xcrun swift "$RUNNER_TEMP/verify-appcast.swift" "$SU_PUBLIC_ED_KEY" "$RUNNER_TEMP/feed/appcast.xml" \
             "$RUNNER_TEMP/signed/$SPARKLE_ARCHIVE" "https://github.com/revylfitness/snaptic/releases/download/$TAG/$SPARKLE_ARCHIVE" \
-            "$VERSION" "$BUILD"
+            "$VERSION" "$BUILD" "$MIN_MACOS_VERSION"
 
       - name: Report errors as annotations
         if: failure()
@@ -708,7 +730,7 @@ jobs:
     # kit-linux runs the workflow lint, actionlint and the Linux tests (r3 C3-2).
     needs: [kit-linux, build]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     environment: release
     permissions:
@@ -727,9 +749,9 @@ jobs:
 
       - name: Select Xcode
         run: |
-          XCODE=/Applications/Xcode_16.4.app
+          XCODE=/Applications/Xcode_26.6.app
           if [ ! -d "$XCODE" ]; then
-            echo "Xcode 16.4 is not on this runner image." >&2
+            echo "Xcode 26.6 is not on this runner image." >&2
             exit 1
           fi
           sudo xcode-select -s "$XCODE"
@@ -825,6 +847,20 @@ jobs:
         run: |
           set -euo pipefail
           APP="$RUNNER_TEMP/release/Snaptic.app"
+          # Validate the unsigned release artifact before either rehearsal or Developer ID signing.
+          BIN="$APP/Contents/MacOS/Snaptic"
+          [ "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "$MIN_MACOS_VERSION" ] \
+            || { echo "Snaptic.app must require macOS $MIN_MACOS_VERSION." >&2; exit 1; }
+          archs=$(lipo -archs "$BIN")
+          case "$archs" in
+            "arm64 x86_64"|"x86_64 arm64") ;;
+            *) echo "Snaptic must contain arm64 and x86_64; found '$archs'." >&2; exit 1 ;;
+          esac
+          for arch in arm64 x86_64; do
+            target=$(xcrun vtool -arch "$arch" -show-build "$BIN" | awk '$1 == "platform" { os=$2 } $1 == "minos" { print os, $2 }')
+            [ "$target" = "MACOS $MIN_MACOS_VERSION" ] \
+              || { echo "$arch targets '$target'; expected MACOS $MIN_MACOS_VERSION." >&2; exit 1; }
+          done
           FW="$APP/Contents/Frameworks/Sparkle.framework"
           check() {
             local actual
@@ -1108,7 +1144,7 @@ jobs:
   verify:
     needs: sign
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     permissions:
       contents: read
@@ -1175,7 +1211,7 @@ jobs:
           BIN="$RUNNER_TEMP/app/Snaptic.app/Contents/MacOS/Snaptic"
           SNAPTIC_SELFTEST_TOKEN="$token" "$BIN" --selftest-controls "$dir/token" 2>&1 | tee -a selftest.log
           SNAPTIC_SELFTEST_TOKEN="$token" SNAPTIC_SELFTEST_EXPECT_SPARKLE=loaded \
-            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=available \
+            SNAPTIC_SELFTEST_EXPECT_WINDOWS_API=availableExceptCapture \
             "$BIN" --selftest-launch "$dir/token" 2>&1 | tee -a selftest.log
 
       - name: Report errors as annotations
@@ -1215,7 +1251,7 @@ jobs:
   publish:
     needs: [sign, verify, attest, rehearse]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     environment: appcast
     permissions:
@@ -1384,7 +1420,7 @@ jobs:
           }
 
           let args = CommandLine.arguments
-          guard args.count == 7 else { fail("usage: <public key> <appcast> <archive> <url> <version> <build>") }
+          guard args.count == 8 else { fail("usage: <public key> <appcast> <archive> <url> <version> <build> <minimum macOS>") }
           guard let keyData = Data(base64Encoded: args[1]),
                 let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData) else { fail("bad public key") }
           guard let feed = FileManager.default.contents(atPath: args[2]),
@@ -1415,6 +1451,15 @@ jobs:
               item.elements(forLocalName: name, uri: sparkle).first?.stringValue
                   ?? enclosure.attribute(forLocalName: name, uri: sparkle)?.stringValue
           }
+          // Sparkle reads the OS and hardware requirements from item elements. Both architectures must be eligible.
+          let minimums = item.elements(forLocalName: "minimumSystemVersion", uri: sparkle)
+          guard minimums.count == 1, minimums[0].stringValue == args[7] else {
+              fail("the item must have exactly one sparkle:minimumSystemVersion of \(args[7])")
+          }
+          guard item.elements(forLocalName: "hardwareRequirements", uri: sparkle).isEmpty,
+                item.elements(forLocalName: "maximumSystemVersion", uri: sparkle).isEmpty else {
+              fail("the item must not restrict hardware or set a maximum macOS version")
+          }
           guard value("version") == args[6] else { fail("sparkle:version isn't \(args[6])") }
           guard value("shortVersionString") == args[5] else { fail("sparkle:shortVersionString isn't \(args[5])") }
           guard enclosure.attribute(forName: "url")?.stringValue == args[4] else { fail("the enclosure URL isn't \(args[4])") }
@@ -1428,7 +1473,7 @@ jobs:
           SWIFT
           xcrun swift "$RUNNER_TEMP/verify-appcast.swift" "$SU_PUBLIC_ED_KEY" "$RUNNER_TEMP/feed/appcast.xml" \
             "$RUNNER_TEMP/signed/$SPARKLE_ARCHIVE" "https://github.com/revylfitness/snaptic/releases/download/$TAG/$SPARKLE_ARCHIVE" \
-            "$VERSION" "$BUILD"
+            "$VERSION" "$BUILD" "$MIN_MACOS_VERSION"
 
       # The release goes public last, as latest, so a hand-made release can't take over "latest".
       - name: Upload and publish
