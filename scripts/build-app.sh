@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Builds Snaptic.app from source.
 #
-#   ./scripts/build-app.sh                     # build for this Mac (ad hoc, without Sparkle: it can't update itself)
-#   ARCHS="arm64 x86_64" ./scripts/build-app.sh   # universal build (needs full Xcode)
+#   ./scripts/build-app.sh                     # build for Apple silicon (ad hoc, without Sparkle)
 #   SIGN_IDENTITY="Developer ID Application: You (TEAMID)" ./scripts/build-app.sh   # also embeds and signs Sparkle
 #   INSTALL=1 ./scripts/build-app.sh           # also install to /Applications, owned by root (asks for your password)
 #   RELEASE_BUNDLE=1 ./scripts/build-app.sh    # CI: also build/release/Snaptic.app, unsigned, with Sparkle
@@ -15,14 +14,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIG="${CONFIG:-release}"
-FLAGS=(-c "$CONFIG")
-if [[ -n "${ARCHS:-}" ]]; then
-  read -r -a ARCH_LIST <<< "$ARCHS"
-  for arch in "${ARCH_LIST[@]}"; do
-    [[ "$arch" =~ ^(arm64|x86_64)$ ]] || { echo "Unsupported arch: $arch" >&2; exit 1; }
-    FLAGS+=(--arch "$arch")
-  done
+if [[ "${ARCHS:-arm64}" != "arm64" ]]; then
+  echo "Snaptic 0.5 packages only arm64. Intel Macs use Snaptic 0.4.0." >&2
+  exit 1
 fi
+FLAGS=(-c "$CONFIG" --arch arm64)
 
 IDENTITY="${SIGN_IDENTITY:--}"
 if [[ "${RELEASE_BUNDLE:-0}" == "1" && "$IDENTITY" != "-" ]]; then
@@ -34,8 +30,11 @@ fi
 echo "==> Compiling ($CONFIG)"
 swift build "${FLAGS[@]}"
 BIN_DIR="$(swift build "${FLAGS[@]}" --show-bin-path)"
+archs=$(lipo -archs "$BIN_DIR/Snaptic")
+[[ "$archs" == "arm64" ]] || { echo "Expected an arm64-only Snaptic executable; found '$archs'." >&2; exit 1; }
 
-# The Sparkle framework from the SwiftPM binary target (exact 2.10.0; SwiftPM verified the artifact's checksum).
+# Keep Sparkle's vendored framework intact for release checksum verification. generate_appcast infers the
+# hardware requirement from Snaptic's main executable, not from the architectures in its frameworks.
 sparkle_framework() {
   local found=()
   while IFS= read -r -d '' path; do found+=("$path"); done < <(

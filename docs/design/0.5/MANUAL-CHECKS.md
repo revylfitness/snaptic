@@ -1,15 +1,22 @@
 # Snaptic 0.5 manual checks
 
 The hands-on checks for Dock Previews and the Window Switcher changes (PLAN §7), plus the S0 rows and launch checks
-that S0 left for the owner. Release gate: every **B** (Blocker) row passes on macOS 27.2 and, where **V** is marked,
-on macOS 26. Native Intel qualification on macOS 26 is also a release blocker.
+that S0 left for the owner. Release gate: every **B** (Blocker) row passes on Apple silicon with macOS 27.2
+and, where **V** is marked, on Apple silicon with macOS 26. Intel Macs stay on 0.4.0.
 
 **Status:** Pending = not yet run · Pass · Fail (with a note, and a PLAN §R4 row if it changes the plan) · N/A.
 Record the OS build and the date in the Notes column. The automated coverage listed under "Already covered" checks
 the logic only; it doesn't replace the row.
 
-Local verification of the 26.0 candidate on macOS 27.2.1 (2026-11-30): 2,360 tests and strict lint passed.
-Both executable slices and the bundle declare 26.0. Sparkle 2.10.0’s version comparator, using the minimum
+**Apple silicon release rehearsal (2026-12-01, macOS 27.2.1 / 26B131):** the ZIP and disk image contained the
+arm64 app with a 26.0 minimum. Sparkle 2.10.0 generated the signed feed from that archive; the parser shipped in
+0.4.0 accepted it on this Mac. With simulated host inputs, its resolver excluded native Intel on 26.0 and 26.7,
+and the OS check excluded Sonoma and Sequoia on Apple silicon. The release checks rejected an Intel or universal
+app and nine re-signed feeds with missing, misplaced, duplicate or incorrect requirements. This verifies the
+package and updater rules; the interactive Apple silicon macOS 26 session below is still due.
+
+Local verification of the earlier universal candidate on macOS 27.2.1 (2026-11-30): 2,360 tests and strict lint passed.
+Both executable slices and the bundle declared 26.0. Sparkle 2.10.0’s version comparator, using the minimum
 from a signed rehearsal feed, excluded 14.7.8 and 15.7 and accepted 26.0, 26.7 and 27.2.1. These were
 version comparisons on one Mac. CI also runs launch and controls self-tests and the control-server test;
 check CI on the commit proposed for release.
@@ -48,8 +55,8 @@ app-compatibility runs are **N/A (retired)** for 0.5. Their applicable scenarios
 
 | Platform check | Status | Evidence required before tagging |
 |---|---|---|
-| Native Intel Mac on macOS 26 | **Pending — blocker** | Record model, Intel CPU, OS build and candidate commit. Launch the packaged app, exercise the Window Switcher and give ⌘⇥ back (M4), raise a window from a Dock preview (M16), hide and show an icon with the divider, and upgrade a 0.4.0 install (M30). The same session can cover other **V** rows. An arm64 CI runner, a cross-build or Rosetta cannot close this row. |
-| Universal app and updater | Local pass; CI required | The bundle and its arm64 and x86_64 executables must all require 26.0. The signed Sparkle item must require 26.0 with no hardware restriction or upper OS limit, so neither 14 nor 15 is eligible. |
+| Apple silicon on macOS 26 | **Pending — blocker** | Record the Mac model, OS build and candidate commit. Exercise the Window Switcher (M4), raise a window from a Dock preview (M16), hide and show a menu bar icon, and upgrade a 0.4.0 install (M30). Use the same session for the other **V** rows; 26.3 or later also covers S0-30. |
+| Packaged app and updater | Local pass; CI required | Snaptic’s executable must contain only arm64; it and the bundle must require 26.0. The signed Sparkle item must require arm64 and macOS 26.0, with no upper OS limit. The verifier must reject an item missing either requirement. |
 
 During normal use and the M49 idle comparison, record starting and ending **Observer rebuilds**, **Re-attaches**
 and idle wake-ups. Repeat with one Dock preference change and note the time. This distinguishes activity seen
@@ -59,7 +66,7 @@ Run the eight-hour S0-31 soak on the final candidate, including its specified se
 CI, the blocker rows and the owner checks pass, merge the reviewed candidate and tag the resulting commit on
 `main` as `v0.5.0`.
 The release workflow signs, notarizes, verifies and attests the build; its `release` and `appcast` environments
-require owner approval. After publication, confirm a 0.4.0 install on macOS 26 or later sees and installs the signed update.
+require owner approval. After publication, confirm a 0.4.0 install on Apple silicon with macOS 26 or later sees and installs the signed update.
 
 ## Before the checks
 
@@ -135,7 +142,7 @@ The [November measurements](STEP0-NOTES.md#block-3-on-macos-2721) covered the Do
 | M1 | Switcher with Dock Previews off: ⌥⇥, ⌥\`, search and actions unchanged. Thumbnails as §4.23 describes. Nothing registered beyond today's set (M32). A launch with thumbnails off makes no private capture, the probe included; diagnostics show `hwCapture: notProbed` | B | V | Pending | Pending | CI `--selftest-launch`, `WindowSymbolContractTests` | |
 | M2 | Switcher and Dock Previews on together; turn either off; the other keeps working | B | V | Pending | Pending | `WindowLeaseLedgerTests` | |
 | M3 | Lock, display sleep, system sleep, fast user switching and revoking Screen Recording each purge thumbnails in both modules | B | V | Pending | Pending | `WindowLeaseLedgerTests` | |
-| M4 | ⌘⇥ takeover still works; `Windows.disable.symbolicHotKeys` gives ⌘⇥ back to macOS | B | V | Pending | Pending | | Include the native Intel run |
+| M4 | ⌘⇥ takeover still works; `Windows.disable.symbolicHotKeys` gives ⌘⇥ back to macOS | B | V | Pending | Pending | | |
 | M5 | Switcher: minimized and other-Space windows have thumbnails, or the last-seen one with the badge | B | V | Pending | Pending | `ThumbnailIndexTests` | |
 | M6 | `Windows.disable.hwCapture`: last-seen, then the icon | B | | Pending | N/A | | |
 | M7 | Hover shows previews after the delay; moving along the Dock swaps at once | B | V | Pass | Pending | `DockPreviewPolicyTests` | 2026-12-01, 27.2.1 (26B131), `1b93a42`: ordinary hover and all 18 auto-hide reveals showed the fixture. Six sideways switches between the six- and two-window apps updated the cards within 70–112 ms each, below the 200 ms first-hover delay. |
@@ -147,7 +154,7 @@ The [November measurements](STEP0-NOTES.md#block-3-on-macos-2721) covered the Do
 | M13 | Dock on a second display; mixed Retina and non-Retina | B | | Pending | N/A | `DockGeometryTests` | Thumbnails use each display's scale (A5) |
 | M14 | Full-screen app: the Dock's previews appear over it | B | | Pending | N/A | | |
 | M15 | Never stuck: leave fast in every direction, scroll away, ⌘⇥ away, Mission Control | B | V | Pending | Pending | `DockPreviewPolicyTests` | |
-| M16 | Click raises minimized, hidden, other-Space and full-screen windows; again with `Windows.disable.raise` on (other Space only activates the app) | B | V | Pending | Pending | | Include the native Intel run |
+| M16 | Click raises minimized, hidden, other-Space and full-screen windows; again with `Windows.disable.raise` on (other Space only activates the app) | B | V | Pending | Pending | | |
 | M17 | Middle-click closes; hover buttons; the card menu; Minimize All; Close All | B | V | Pending | Pending | `DockPanelHitTests` | |
 | M18 | Text-only mode without Screen Recording; no prompt on hover | B | V | Pending | Pending | | |
 | M19 | An app with 40 windows: cards shrink a size, then the panel scrolls; no card is out of reach. A 100-window app shows the windows read so far, then “More windows…” as the last cell, which scrolls into reach and VoiceOver reaches. Apps with no open windows show their card | | V | Pending | Pending | `DockPreviewRulesTests` | |

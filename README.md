@@ -9,7 +9,7 @@
 Switch between windows, not apps · Take charge of every display · Keep your Mac awake · Tidy up the menu bar · Preview windows from the Dock
 
 [![Latest release](https://img.shields.io/github/v/release/revylfitness/snaptic?label=release&color=0a84ff)](https://github.com/revylfitness/snaptic/releases/latest)
-[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-111111?logo=apple&logoColor=white)](#install)
+[![Apple silicon · macOS 26+](https://img.shields.io/badge/Apple_silicon-macOS_26%2B-111111?logo=apple&logoColor=white)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34c759)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/revylfitness/snaptic/total?color=8e8e93)](https://github.com/revylfitness/snaptic/releases)
 
@@ -33,7 +33,7 @@ Everything is included and nothing is behind a paywall. No accounts, telemetry, 
 
 ## Install
 
-Snaptic 0.5 requires **macOS Tahoe 26.0 or later**. The same download runs natively on Apple silicon and Intel. On macOS 14 Sonoma or 15 Sequoia, use **[Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0)**; the updater won’t offer 0.5 on those systems.
+Snaptic 0.5 requires **a Mac with Apple silicon running macOS Tahoe 26.0 or later**. On an Intel Mac or on macOS 14 Sonoma or 15 Sequoia, use **[Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0)** (macOS 14 or later). The updater keeps those Macs on 0.4.0.
 
 1. Download **[Snaptic.dmg](https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg)** from the [latest release](https://github.com/revylfitness/snaptic/releases/latest).
 2. Drag Snaptic into Applications, and open it from there.
@@ -270,7 +270,7 @@ snaptic dock pause 30m                  # no Dock previews for half an hour
 
 ## Build from source
 
-Use Xcode 26 or later, or its Command Line Tools, to build for your Mac. The universal release build uses full Xcode 26.6.
+Use Xcode 26 or later, or its Command Line Tools, to build for Apple silicon. The release build uses Xcode 26.6.
 
 ```bash
 git clone https://github.com/revylfitness/snaptic.git

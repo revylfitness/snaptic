@@ -261,16 +261,16 @@ jobs:
             if [ -f build.log ]; then grep -E ': warning:' build.log | sort -u | head -200 || true; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The universal release build runs only for pushes (feature branches,
+      # The Apple silicon release build runs only for pushes (feature branches,
       # main, tags); pull requests get the faster native debug build above.
       # build-app.sh checks the weak link and assembles build/release, which rehearse checks and sign signs.
-      - name: Build universal app
+      - name: Build Apple silicon app
         if: github.event_name == 'push'
         env:
           RELEASE_BUNDLE: "1"
         run: |
           set -o pipefail
-          ARCHS="arm64 x86_64" ./scripts/build-app.sh 2>&1 | tee universal.log
+          ./scripts/build-app.sh 2>&1 | tee package-build.log
 
       - name: Check no private classes are linked
         if: github.event_name == 'push'
@@ -316,20 +316,17 @@ jobs:
           ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 SNAPTIC_SELFTEST_TOKEN="$token" \
             "$BIN" --selftest-launch "$dir/token" 2>&1 | tee -a selftest.log
 
-      - name: Helper self-test (universal, and under Rosetta when available)
+      - name: Helper self-test (packaged app)
         if: github.event_name == 'push'
         timeout-minutes: 3
         run: |
           set -o pipefail
-          sigdefault() { perl -e '$SIG{PIPE} = "DEFAULT"; exec @ARGV or die "exec: $!"' "$@"; }
-          sigdefault ./scripts/selftest-helpers.sh build/Snaptic.app/Contents/MacOS/Snaptic 2>&1 | tee -a selftest.log
-          if /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then
-            SELFTEST_ARCH=x86_64 sigdefault ./scripts/selftest-helpers.sh build/Snaptic.app/Contents/MacOS/Snaptic 2>&1 | tee -a selftest.log
-          fi
+          perl -e '$SIG{PIPE} = "DEFAULT"; exec @ARGV or die "exec: $!"' \
+            ./scripts/selftest-helpers.sh build/Snaptic.app/Contents/MacOS/Snaptic 2>&1 | tee -a selftest.log
 
       - name: Report errors as annotations
         if: failure()
-        run: ./scripts/ci-annotate.sh macos lint.log build.log test.log universal.log selftest.log
+        run: ./scripts/ci-annotate.sh macos lint.log build.log test.log package-build.log selftest.log
 
       # The zip is what the website links to; the disk image is the usual
       # open-and-drag-to-Applications download.
@@ -413,15 +410,10 @@ jobs:
           [ "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "$MIN_MACOS_VERSION" ] \
             || { echo "Snaptic.app must require macOS $MIN_MACOS_VERSION." >&2; exit 1; }
           archs=$(lipo -archs "$BIN")
-          case "$archs" in
-            "arm64 x86_64"|"x86_64 arm64") ;;
-            *) echo "Snaptic must contain arm64 and x86_64; found '$archs'." >&2; exit 1 ;;
-          esac
-          for arch in arm64 x86_64; do
-            target=$(xcrun vtool -arch "$arch" -show-build "$BIN" | awk '$1 == "platform" { os=$2 } $1 == "minos" { print os, $2 }')
-            [ "$target" = "MACOS $MIN_MACOS_VERSION" ] \
-              || { echo "$arch targets '$target'; expected MACOS $MIN_MACOS_VERSION." >&2; exit 1; }
-          done
+          [ "$archs" = "arm64" ] || { echo "Snaptic must be arm64 only; found '$archs'." >&2; exit 1; }
+          target=$(xcrun vtool -arch arm64 -show-build "$BIN" | awk '$1 == "platform" { os=$2 } $1 == "minos" { print os, $2 }')
+          [ "$target" = "MACOS $MIN_MACOS_VERSION" ] \
+            || { echo "Snaptic targets '$target'; expected MACOS $MIN_MACOS_VERSION." >&2; exit 1; }
           FW="$APP/Contents/Frameworks/Sparkle.framework"
           check() {
             local actual
@@ -696,14 +688,17 @@ jobs:
               item.elements(forLocalName: name, uri: sparkle).first?.stringValue
                   ?? enclosure.attribute(forLocalName: name, uri: sparkle)?.stringValue
           }
-          // Sparkle reads the OS and hardware requirements from item elements. Both architectures must be eligible.
+          // Sparkle 2.10 in 0.4.0 reads these item elements when deciding whether to offer the update.
           let minimums = item.elements(forLocalName: "minimumSystemVersion", uri: sparkle)
           guard minimums.count == 1, minimums[0].stringValue == args[7] else {
               fail("the item must have exactly one sparkle:minimumSystemVersion of \(args[7])")
           }
-          guard item.elements(forLocalName: "hardwareRequirements", uri: sparkle).isEmpty,
-                item.elements(forLocalName: "maximumSystemVersion", uri: sparkle).isEmpty else {
-              fail("the item must not restrict hardware or set a maximum macOS version")
+          let hardware = item.elements(forLocalName: "hardwareRequirements", uri: sparkle)
+          guard hardware.count == 1, hardware[0].stringValue == "arm64" else {
+              fail("the item must have exactly one sparkle:hardwareRequirements of arm64")
+          }
+          guard item.elements(forLocalName: "maximumSystemVersion", uri: sparkle).isEmpty else {
+              fail("the item must not set a maximum macOS version")
           }
           guard value("version") == args[6] else { fail("sparkle:version isn't \(args[6])") }
           guard value("shortVersionString") == args[5] else { fail("sparkle:shortVersionString isn't \(args[5])") }
@@ -852,15 +847,10 @@ jobs:
           [ "$(plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist")" = "$MIN_MACOS_VERSION" ] \
             || { echo "Snaptic.app must require macOS $MIN_MACOS_VERSION." >&2; exit 1; }
           archs=$(lipo -archs "$BIN")
-          case "$archs" in
-            "arm64 x86_64"|"x86_64 arm64") ;;
-            *) echo "Snaptic must contain arm64 and x86_64; found '$archs'." >&2; exit 1 ;;
-          esac
-          for arch in arm64 x86_64; do
-            target=$(xcrun vtool -arch "$arch" -show-build "$BIN" | awk '$1 == "platform" { os=$2 } $1 == "minos" { print os, $2 }')
-            [ "$target" = "MACOS $MIN_MACOS_VERSION" ] \
-              || { echo "$arch targets '$target'; expected MACOS $MIN_MACOS_VERSION." >&2; exit 1; }
-          done
+          [ "$archs" = "arm64" ] || { echo "Snaptic must be arm64 only; found '$archs'." >&2; exit 1; }
+          target=$(xcrun vtool -arch arm64 -show-build "$BIN" | awk '$1 == "platform" { os=$2 } $1 == "minos" { print os, $2 }')
+          [ "$target" = "MACOS $MIN_MACOS_VERSION" ] \
+            || { echo "Snaptic targets '$target'; expected MACOS $MIN_MACOS_VERSION." >&2; exit 1; }
           FW="$APP/Contents/Frameworks/Sparkle.framework"
           check() {
             local actual
@@ -1451,14 +1441,17 @@ jobs:
               item.elements(forLocalName: name, uri: sparkle).first?.stringValue
                   ?? enclosure.attribute(forLocalName: name, uri: sparkle)?.stringValue
           }
-          // Sparkle reads the OS and hardware requirements from item elements. Both architectures must be eligible.
+          // Sparkle 2.10 in 0.4.0 reads these item elements when deciding whether to offer the update.
           let minimums = item.elements(forLocalName: "minimumSystemVersion", uri: sparkle)
           guard minimums.count == 1, minimums[0].stringValue == args[7] else {
               fail("the item must have exactly one sparkle:minimumSystemVersion of \(args[7])")
           }
-          guard item.elements(forLocalName: "hardwareRequirements", uri: sparkle).isEmpty,
-                item.elements(forLocalName: "maximumSystemVersion", uri: sparkle).isEmpty else {
-              fail("the item must not restrict hardware or set a maximum macOS version")
+          let hardware = item.elements(forLocalName: "hardwareRequirements", uri: sparkle)
+          guard hardware.count == 1, hardware[0].stringValue == "arm64" else {
+              fail("the item must have exactly one sparkle:hardwareRequirements of arm64")
+          }
+          guard item.elements(forLocalName: "maximumSystemVersion", uri: sparkle).isEmpty else {
+              fail("the item must not set a maximum macOS version")
           }
           guard value("version") == args[6] else { fail("sparkle:version isn't \(args[6])") }
           guard value("shortVersionString") == args[5] else { fail("sparkle:shortVersionString isn't \(args[5])") }

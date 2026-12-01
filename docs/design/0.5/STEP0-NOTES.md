@@ -1,9 +1,9 @@
 # 0.5 Dock Previews — S0 results
 
-**0.5 platform decision (2026-11-30):** macOS 26.0 is the minimum; the download remains universal.
+**0.5 platform decision (2026-12-01):** Apple silicon and macOS 26.0 or later. Intel Macs stay on 0.4.0. Results from earlier universal builds below are dated measurements.
 References to 14/15 in the dated measurements describe the previous plan. Those app runs are retired.
 [Carried forward](#carried-forward-owner-or-hardware) and the [release checklist](MANUAL-CHECKS.md#release-sessions) track the
-replacement 26 runs, including native Intel. No earlier result has been credited to 26. The [December headed session](#headed-dock-checks-on-88965d0) found two pointer failures; the [fix and retest](#dock-reveal-and-far-card-retest) follow below.
+replacement macOS 26 runs on Apple silicon. No earlier result has been credited to 26. The [December headed session](#headed-dock-checks-on-88965d0) found two pointer failures; the [fix and retest](#dock-reveal-and-far-card-retest) follow below.
 
 Host: macOS 27.2 (26B123), Apple Silicon (M4 Pro). Displays: an external 2560 × 1440 main display at 1 px per pt,
 frame (0, 0), visible frame (0, 88, 2560 × 1322), plus the built-in 1728 × 1117 pt display at 2 px per pt to its
@@ -246,7 +246,7 @@ Homebrew cask metadata. No tool's source was read. With every team pending, K1 m
 | S0-32 | Install DockDoor (best in a separate macOS account), read every setting's default from its Settings UI, quit and remove it. Its source is never opened | D1 | no |
 
 Run S0-1 and S0-2 as early as possible on 26: their failure changes whether Dock Previews ships. S0-4, S0-5
-and S0-17 provide the evidence to qualify private capture on 26. M4 and M16 must also run on native Intel on 26.
+and S0-17 provide the evidence to qualify private capture on 26. Run M4 and M16 on Apple silicon on 26.
 
 ## Owner session
 
@@ -303,15 +303,14 @@ screenshot of System Settings › Displays › Arrange; the Privacy grants for A
    was made for this]; S0-10 recapture after wake. Last, S0-5b: one symbolic hotkey off [permission], log out and in [hands], then the harness
    turns it back on and confirms all 256 ids match the record from before.
 7. **Elsewhere, separate sittings** [hardware].
-   - macOS 26 Mac: S0-1, S0-2, S0-4, S0-5, S0-17, S0-24 and S0-25. Run S0-30 on 26.3 or later.
-   - Native Intel Mac on 26: the [qualification row](MANUAL-CHECKS.md#release-sessions), including M4, M16 and M30. This can be the same Mac.
+   - Apple silicon Mac on macOS 26: S0-1, S0-2, S0-4, S0-5, S0-17, S0-24 and S0-25, and the [release checks](MANUAL-CHECKS.md#release-sessions), including M4, M16 and the 0.4.0 upgrade (M30). S0-30 needs 26.3 or later.
    - A 5K display: the S0-4 peak (10 min).
    - An iPad: Sidecar for S0-10 (10 min).
    - S0-32 DockDoor black box, in a separate account (20 min).
    - S0-15 `codesign -dv` on downloads (10 min).
    - S0-31: 8 h soak of the R build, unattended.
 
-**Time:** Blocks 1–6 take about 2 h 50 min on this Mac. Budget Block 7 separately for the macOS 26 and native Intel sessions, peripherals and the 8 h soak at R.
+**Time:** Blocks 1–6 take about 2 h 50 min on this Mac. Budget Block 7 separately for the Apple silicon macOS 26 session, peripherals and the 8 h soak at R.
 
 ### Block 3 on macOS 27.2.1
 

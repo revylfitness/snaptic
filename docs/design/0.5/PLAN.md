@@ -1509,8 +1509,8 @@ records which answer was taken, and §R4 lists it.
 | R | S0-31 |
 
 Rows 1, 2, 4, 5, 10 and 12 run first because they can change the architecture. Run the oldest-OS legs on macOS 26:
-S0-1, S0-2, S0-4, S0-5, S0-17, S0-24 and S0-25; S0-30 specifically needs 26.3 or later. M4 and M16 include
-a native Intel Mac on 26. The [release checklist](MANUAL-CHECKS.md#release-sessions) records the hardware and
+S0-1, S0-2, S0-4, S0-5, S0-17, S0-24 and S0-25; S0-30 specifically needs 26.3 or later. Run these and the M4/M16 checks
+on Apple silicon. The [release checklist](MANUAL-CHECKS.md#release-sessions) records the hardware and
 the upgrade check. The 14 and 15 app runs are retired, not passed.
 
 **Contingencies that change scope:**
@@ -1553,7 +1553,7 @@ join it at A4a; A5, A6b and A2b join at A7. K3 (L) has slack only while K4 → A
 | **K4** | M–L | K1 | `WindowCatalogRules` (`CatalogWindow`, inclusion, privacy, recency merge, sorts, badges, freshness) and `WindowLeaseLedger` | §6.1's K4 tests pass. The switcher's inclusion cases are moved here from the app, not copied |
 | **B1a** | S–M | K1 (the L14 and L20 rows) | Split `Switcher/PrivateAPIs.swift` into `Windows/PrivateWindowAPI.swift` and `Switcher/SystemHotkeys.swift`; update callers (H3); `git mv` `WindowManager` and `ThumbnailStore` to `Windows/` | A move only, with no behaviour change. M1 passes, and ⌘⇥ takeover still works (M4, first sentence). Rule 11, L2 and `stubs.tsv` are updated |
 | **A1a** | M | B1a, K4 | `WindowServices` with the switcher as its only client; `FocusTracker` moves in; the AX timeout and purge observers move in; both modules read the privacy fields from the switcher `Config` (§4.10) | M1 and M4's first sentence pass. The `selftest-launch: windows leases 0` line prints (A6a folds it into `dock live`). `WindowLeaseLedgerTests` pass. The store keeps 0.4's 40 entries and 5 minutes (D2-22) |
-| **B1b** | M | B1a, A1a | `WindowSymbolContract`, probes, result classes, Kit `CrashGuard`, `Windows/InflightMarkers.swift`, the give-back guard, typed kill switches read at each use, `SNWindowServer.m`, selftest lines and the CI expect variable | The §4.12 selftest lines print, and the poison path prints `ok`. CI sets the expect variable on the four steps of §4.12. §6.1's `WindowSymbolContractTests` and `CrashGuardTests` pass. A standalone 27.2 probe is in STEP0-NOTES. M4 passes on 27.2; its native Intel macOS 26 leg is at R |
+| **B1b** | M | B1a, A1a | `WindowSymbolContract`, probes, result classes, Kit `CrashGuard`, `Windows/InflightMarkers.swift`, the give-back guard, typed kill switches read at each use, `SNWindowServer.m`, selftest lines and the CI expect variable | The §4.12 selftest lines print, and the poison path prints `ok`. CI sets the expect variable on the four steps of §4.12. §6.1's `WindowSymbolContractTests` and `CrashGuardTests` pass. A standalone 27.2 probe is in STEP0-NOTES. M4 passes on 27.2; its macOS 26 Apple silicon check is at R |
 | **A1b** | M | A1a | Second-client semantics: Kit `ThumbnailIndex` (client tags, per-client generation, prune, invalidate, purge, stamps); `ThumbnailStore` keeps only images keyed by the index; `.freshness(pid)`; every `ThumbnailStore` call site passes a client (`H1-SITES.md`) | §6.1's `ThumbnailIndexTests` (client cases) pass. `ThumbnailStore` holds no bookkeeping of its own. `ThumbnailIndex.swift` has its `stubs.tsv` row |
 | **A2a** | M | A1b | `WindowCapture`: SCK, last-seen, the cap of 4, pacing, the byte budget in `ThumbnailIndex`, the privacy rule, the purge triggers; the switcher's limits switch to 120 entries, 96 MB and 30 minutes | §6.1's `ThumbnailIndexTests` budget cases pass. M5 passes on the last-seen path. With the switcher alone, revoking Screen Recording purges, then shows text, with no prompt. The privacy note is rewritten (§2.6) |
 | **A2b** | M | A2a, B1b | The `CGSHWCaptureWindowList` path behind B1b: the content check, scaling, the Safe Mode rule; the switcher shows minimized and other-Space thumbnails; the switcher page's stopped row with Try Again | M5 and M6 pass. M35 passes on the switcher page, where the step after Try Again is "the next switcher open captures". Safe Mode makes no private capture, the probe included |
@@ -1572,7 +1572,7 @@ join it at A4a; A5, A6b and A2b join at A7. K3 (L) has slack only while K4 → A
 | **D1** | M | A9 | README and GUIDE: the Dock Previews section (G-13: one paragraph, five bullets with the keys, a permissions sentence, links to the guide and Switching from DockDoor); the GUIDE's Switching from DockDoor table (behaviour only, with every S0-32 default that differs; G3-8); switcher changes; Known limitations; kill switches; Upgrading; the CLI table; the H9 rows | `lint.sh --strict` README rules pass. Every H9 README and GUIDE row is done. The GUIDE has the Switching from DockDoor section and table, and the README links to it. If M38 recorded thumbnails in a share, Known limitations says so. The README and GUIDE strings this plan quotes match it word for word (P3-1) |
 | **D2** | S | D1 | `THIRD_PARTY_NOTICES.md` (DockDoor design credit, GPL-3.0, no code); `RELEASE-NOTES-0.5.0.md`, which lists the switcher's new cache limits; version 0.5.0 (500) | The `build.yml` version check passes against `docs/design/0.5/RELEASE-NOTES-0.5.0.md` (P-22). There is no `docs/design/0.5.0/` directory (D2-28) |
 | **D3** | S | D1 | Site: the H9 SITE rows | The site builds, and both rows read as H9 says, word for word (P3-1) |
-| **R** | — | all | Code review; manual checks on 27.2 and 26; owner checks, including M4 and M16 on native Intel running 26; the S0-31 soak; PR | Every Blocker check passes. S0-31 passes. The owner checks are done, the native Intel macOS 26 session included. The PR is open with CI green |
+| **R** | — | all | Code review; manual checks on 27.2 and 26; owner checks on Apple silicon, including M4 and M16 on macOS 26; the S0-31 soak; PR | Every Blocker check passes. S0-31 passes. The owner checks are done, including the Apple silicon macOS 26 session. The PR is open with CI green |
 
 About two releases' worth of 0.4 work: four L items (K3, A4a, A4b, A7) and about a dozen M.
 
@@ -1735,7 +1735,7 @@ These lists replace r1 pressure Appendix B. A K item is done when its list passe
 | M1 | Switcher with Dock Previews off: ⌥⇥, ⌥\`, search and actions unchanged. Thumbnails as §4.23 describes. Nothing registered beyond today's set (M32). A launch with thumbnails off makes no private capture, the probe included; diagnostics show `hwCapture: notProbed` (X3-3) | B | V |
 | M2 | Switcher and Dock Previews on together; turn either off; the other keeps working | B | V |
 | M3 | Lock, display sleep, system sleep, fast user switching and revoking Screen Recording each purge thumbnails in both modules | B | V |
-| M4 | ⌘⇥ takeover still works; `Windows.disable.symbolicHotKeys` gives ⌘⇥ back to macOS. At R, an owner leg on native Intel running macOS 26 (X3-1) | B | V |
+| M4 | ⌘⇥ takeover still works; `Windows.disable.symbolicHotKeys` gives ⌘⇥ back to macOS. Check on Apple silicon with macOS 26 and 27 (X3-1) | B | V |
 | M5 | Switcher: minimized and other-Space windows have thumbnails, or the last-seen one with the badge | B | V |
 | M6 | `Windows.disable.hwCapture`: last-seen, then the icon | B | |
 | M7 | Hover shows previews after the delay; moving along the Dock swaps at once | B | V |
@@ -1747,7 +1747,7 @@ These lists replace r1 pressure Appendix B. A K item is done when its list passe
 | M13 | Dock on a second display; mixed Retina and non-Retina | B | |
 | M14 | Full-screen app: the Dock's previews appear over it | B | |
 | M15 | Never stuck: leave fast in every direction, scroll away, ⌘⇥ away, Mission Control | B | V |
-| M16 | Click raises minimized, hidden, other-Space and full-screen windows; again with `Windows.disable.raise` on (other Space only activates the app). At R, an owner leg on native Intel running macOS 26 (X3-1) | B | V |
+| M16 | Click raises minimized, hidden, other-Space and full-screen windows; again with `Windows.disable.raise` on (other Space only activates the app). Check on Apple silicon with macOS 26 and 27 (X3-1) | B | V |
 | M17 | Middle-click closes; hover buttons; the card menu; Minimize All; Close All | B | V |
 | M18 | Text-only mode without Screen Recording; no prompt on hover | B | V |
 | M19 | An app with 40 windows: cards shrink a size, then the panel scrolls; no card is out of reach. A 100-window app shows the windows read so far, then “More windows…” as the last cell, which scrolls into reach and VoiceOver reaches (X3-12). Apps with no open windows show their card | | V |
@@ -2187,7 +2187,7 @@ changed, and why.
 
 | Item | Change | Why |
 |---|---|---|
-| R — platform policy | 0.5 requires macOS 26.0. One universal app serves Apple silicon and Intel; the signed update feed carries the same minimum. 0.4.0 remains available for macOS 14/15. The 26 checks replace earlier 14/15 legs; a native Intel run is required before tagging. | Owner decision, 2026-11-30. This supersedes the older platform matrix and S0 scheduling decisions below; it does not promote untested private APIs. |
+| R — platform policy | 0.5 requires Apple silicon and macOS 26.0 or later. Rehearsal and signing require an arm64-only executable; the signed feed must require arm64 and macOS 26.0. Intel Macs and Macs on 14/15 stay on 0.4.0. Run the macOS 26 and 27 checks on Apple silicon. | Owner decision, 2026-12-01, superseding the 2026-11-30 universal-build decision. Native Intel qualification is retired. Private capture on 26 still needs its own evidence. |
 | S0-4, PC-1 | §4.12 step 4: the capture probe uses a second 64 × 64 window that is never ordered in, framed inside the main screen's visible frame, `sharingType = .readOnly`, drawn with the same pattern, and checked against the pattern. The Spaces and AX probes keep the ordered-in, off-screen `.none` window. On 27.2 the probe passes with the pattern check, so §4.9's shape-only branch isn't reached there | On 27.2 a window wholly off screen captures NULL with every option, so the planned probe would never answer and private capture would never turn on. S0-5a (owner) confirms the new window never shows in Mission Control |
 | S0-4, PC-2 | §4.12 step 5: NULL for a window whose frame is on no display joins *no answer*. Cards size from the captured image, never from the window's aspect ratio | A partly off-screen window captures only its visible part (32 × 64 for a 64 × 64 window half off screen) |
 | S0-1 | §4.8 / K2: a Dock item maps to a running app only when `AXIsApplicationRunning` = 1, then by URL as planned. The Dock's hit area is the union of item frames, not the `AXList` frame | Two tiles that weren't running matched a running app's URL; item frames reach 5 pt below the list frame |
