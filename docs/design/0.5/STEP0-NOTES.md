@@ -3,7 +3,7 @@
 **0.5 platform decision (2026-11-30):** macOS 26.0 is the minimum; the download remains universal.
 References to 14/15 in the dated measurements describe the previous plan. Those app runs are retired.
 [Carried forward](#carried-forward-owner-or-hardware) and the [release checklist](MANUAL-CHECKS.md#release-sessions) track the
-replacement 26 runs, including native Intel. No earlier result has been credited to 26.
+replacement 26 runs, including native Intel. No earlier result has been credited to 26. The [December headed session](#headed-dock-checks-on-88965d0) updates the November Dock results below.
 
 Host: macOS 27.2 (26B123), Apple Silicon (M4 Pro). Displays: an external 2560 × 1440 main display at 1 px per pt,
 frame (0, 0), visible frame (0, 88, 2560 × 1322), plus the built-in 1728 × 1117 pt display at 2 px per pt to its
@@ -334,3 +334,21 @@ the recent-app preferences matched the backup. The only difference in the full d
 timestamp. The fixture was removed, the clipboard and original Snaptic settings page were restored, and the
 original minimized window was back in its slot. All 39 original tile names were present; macOS reordered five
 unpinned app entries after restarting. The Dock was visible at the bottom with size 62 and magnification off.
+
+### Headed Dock checks on 88965d0
+
+2026-12-01, Apple silicon, macOS 27.2.1 (26B131). The locally packaged release build ran beside the unchanged installed bundle. The headed agent-desktop 1.3.0 MCP drove the pointer. The test app had six disposable windows; Snaptic's preview delay was 0.20 s. A separate observer checked the Dock selection, the candidate's on-screen status-level window and its Accessibility card labels. Coordinates below are global screen points with the origin at the top left.
+
+| Check | Observation |
+|---|---|
+| M7: first hover and switching apps | With a 200 ms delay, the six-window panel was fully opaque within 553 ms of requesting the first hover. Three slides to a neighbouring two-window fixture and three slides back updated the cards in at most 96 ms each (96/69, 78/88, 70/84 ms there/back). AX identified the neighbour’s own window cards and the original panel returned to six-window width. The animated auto-hide exception below still blocks sign-off. |
+| M8: restart to visible cards | The preview was absent before sending SIGTERM to the current Dock. The new process exposed the test tile at 816 ms. On the first hover its 1,764 × 231 pt window was visible at 91% opacity at 1,259 ms from the signal. **Pass** on this Mac. |
+| S0-25/M36: right-click | With the cards already up, a headed secondary click opened the fixture's Dock menu and the preview disappeared. After Escape, 31 samples over 1.62 s saw neither a preview nor pointer movement. Leaving the Dock, confirming deselection, and returning showed the same app's cards. A first quick re-entry without confirming deselection did not show a panel; four additional quick trials returned it. No physical long press was observed while the fixture was parked; that half remains untested. |
+| M11: placement | At magnification size 128 the window was above the bottom Dock at (788, 1121; 1764 × 231), right of the left Dock at (−1677, 504; 596 × 605), and left of the right Dock at (2989, 131; 596 × 605). Each stayed fixed after a 3 pt move on the icon and after moving into the panel, then dismissed on exit. These are WindowServer coordinates; no per-side diagnostics reports were saved. |
+| S0-7/M12: auto-hide | Bottom Dock, delay 0, magnification 128. With time modifier 0, the cards appeared and stayed in the same frame with the pointer inside as the Dock hid. With modifier 0.15, the initial reveal and two of four follow-ups showed **no panel**, even though the Dock selected the running fixture under the pointer. Both successful follow-ups kept their panel when the Dock hid and dismissed it on exit. **Release blocker.** |
+| S0-14: magnified sweep | Used the 20 tiles’ at-rest centers, then verified each intended AX selection during motion. All 20 notified in 1.89 s; notification p50/p95/max 4.06/8.00/8.05 ms. Of 209 background selection reads, p50/p95/max were 0.15/2.14/5.28 ms (item batches: 0.12/0.20/4.39 ms). The test harness’s main-loop lateness was 0.73 ms p95, 1.94 ms max; this is not a sample of Snaptic’s own main thread. |
+| S0-21: magnified far card | On the bottom Dock the fixture tile was near the right edge. For each of 20 trials, AX verified a fixture window card at the far-left target before starting. Headed moves crossed about 1,400 pt over 0.39–0.70 s, using both straight and flatter-start paths. The far card still belonged to the fixture on **9/20** arrivals; on ten misses the panel was gone, and on one a different, smaller panel was fading. PC-7's accepted single flat-start miss was measured without magnification. |
+
+**Replay the auto-hide failure:** let the Dock retract with the pointer outside. Move to the bottom edge under the fixture, let the Dock reveal, move into the magnified icon and hold still. Repeat after entering and leaving a successful preview. In the four follow-ups the same tile was selected under the same pointer position (2303, 1361); one immediate move and one move after a 0.4 s delay failed to show cards within 1.7 s. This establishes the symptom, not its cause. For the diagonal regression, repeat on the same wide six-card panel; verify the target card's identity, not just that some panel is still visible.
+
+**Restore verified:** both test apps quit and the original installed Snaptic was running again. The six Dock keys changed for the session were removed (all six were absent before testing). The pinned and recent entries, the 39 live tiles in order, the minimized-window list and the original Dock frame all matched the baseline. Only the Dock analytics timestamp changed. Snaptic’s saved preferences matched except for its launch history and update-check time after relaunch. The clipboard was not used.
