@@ -81,6 +81,11 @@ import SnapticShims
         session.settle(done)
     }
 
+    /// A single off-main read for a pending auto-hide reveal; the controller validates its request token.
+    func readForReveal(_ done: @escaping @MainActor (DockSelection?) -> Void) {
+        session?.readForReveal(done)
+    }
+
     /// Try Again (§4.17 state 5): attach at once, with the same Dock or not. In a debug build it also ends M47's
     /// forced failure (`DockObserverDebug`).
     func retry() {
@@ -328,6 +333,28 @@ private final class DockObserverSession: @unchecked Sendable {
 
     @MainActor func settle(_ done: @escaping @MainActor (DockSelection?) -> Void) {
         onThread { [weak self] in self?.settleStep(previous: nil, read: 0, done) }
+    }
+
+    @MainActor func readForReveal(_ done: @escaping @MainActor (DockSelection?) -> Void) {
+        onThread { [weak self] in
+            guard let self else { return }
+            self.deliverSettled(self.revealSelection(), done)
+        }
+    }
+
+    private func revealSelection() -> DockSelection? {
+        guard let reader, observer != nil, backoff.wait(now: Self.now) == 0 else { return nil }
+        // The policy owns the reveal deadline. Count either AX timeout without scheduling a separate retry.
+        func checked<T>(_ read: DockRead<T>) -> DockRead<T> {
+            if case .timedOut = read { readTimedOut(retry: false) }
+            return read
+        }
+        guard case let .value(child?) = checked(reader.selectedChild()),
+              case let .value(selection) = checked(reader.selection(of: child, apps: apps,
+                                                                   primaryHeight: primaryHeight, now: Self.now))
+        else { return nil }
+        syncGeometry()
+        return selection
     }
 
     @MainActor private func flush() {

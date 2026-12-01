@@ -127,6 +127,20 @@ final class DockPreviewRulesTests: XCTestCase {
         XCTAssertTrue(out.contains { if case .show(42, _, .bottom) = $0 { return true } else { return false } })
     }
 
+    func testSideDockRevealOnlyWaitsForTheTileAtThePointersEdge() {
+        let frame = DockRect(x: -1440, y: 120, width: 1440, height: 900)
+        let screen = DockScreen(id: 2, frame: frame, visibleFrame: frame, scale: 1, isPrimary: false)
+        let geometry = DockPreviewRules.liveGeometry { DockGeometrySnapshot(screens: [main, screen]) }
+        for (x, pointerX) in [(frame.minX - 85, frame.minX + 2), (frame.maxX + 3, frame.maxX - 2)] {
+            let tile = DockRect(x: x, y: 600, width: 82, height: 66)
+            let selected = DockSelection(kind: .app, pid: 42, itemFrame: tile,
+                                         listFrame: DockRect(x: x, y: 250, width: 82, height: 700))
+            XCTAssertTrue(geometry.revealing(selected, DockPoint(x: pointerX, y: tile.midY)))
+            XCTAssertFalse(geometry.revealing(selected, DockPoint(x: pointerX, y: tile.midY + 100)))
+            XCTAssertFalse(geometry.revealing(selected, DockPoint(x: frame.midX, y: tile.midY)))
+        }
+    }
+
     // MARK: Cards
 
     func testNothingReadAfterATimeoutIsTheCantReadCard() {

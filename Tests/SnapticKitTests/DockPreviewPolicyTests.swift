@@ -40,8 +40,8 @@ private struct DockRig {
     var timers: [(at: Double, token: Int)] = []
     var log: [(at: Double, command: DockCommand)] = []
 
-    init(delay: Double = 0.2, dockAutoHides: Bool = false) {
-        policy = DockPreviewPolicy(delay: delay, dockAutoHides: dockAutoHides)
+    init(delay: Double = 0.2, dockAutoHides: Bool = false, geometry: DockPolicyGeometry = .plain) {
+        policy = DockPreviewPolicy(delay: delay, dockAutoHides: dockAutoHides, geometry: geometry)
     }
 
     @discardableResult
@@ -726,6 +726,137 @@ final class DockPreviewPolicyTests: XCTestCase {
         XCTAssertTrue(r.hides.isEmpty)
         r.run(to: 2.75)
         XCTAssertEqual(r.hides, [.left])
+    }
+
+    // The real 27.2.1 Dock notified once, with the tile still 5 pt below the screen. It did not notify again
+    // when the same tile slid under the pointer. Unlike testAutoHideShowsOnceTheDockSettles, only a requested
+    // AX read can supply the new geometry here.
+    private let display = DockRect(x: 0, y: 0, width: 2560, height: 1440)
+    private let hiddenTile = DockRect(x: 2270, y: -87, width: 66, height: 82)
+    private let revealedTile = DockRect(x: 2237, y: 5, width: 132, height: 148)
+    private let widePanel = DockRect(x: 788, y: 93, width: 1764, height: 231)
+
+    private func measuredRig(autoHide: Bool = false) -> DockRig {
+        let screen = DockScreen(id: 1, frame: display, visibleFrame: display, scale: 1, isPrimary: true)
+        let snapshot = DockGeometrySnapshot(screens: [screen])
+        return DockRig(dockAutoHides: autoHide, geometry: DockPreviewRules.liveGeometry { snapshot })
+    }
+
+    private func tile(_ owner: Int32, _ frame: DockRect) -> DockSelection {
+        DockSelection(kind: .app, pid: owner, itemFrame: frame,
+                      listFrame: DockRect(x: 62, y: frame.minY, width: 2435, height: frame.height))
+    }
+
+    private func pendingReveal() -> DockRig {
+        var r = measuredRig(autoHide: true)
+        r.send(.pointerMoved(DockPoint(x: 2303, y: 1)), at: 0)
+        r.send(.selectionChanged(tile(42, hiddenTile)), at: 0)
+        r.run(to: 0.09)
+        return r
+    }
+
+    private func requestedRead(_ r: DockRig) -> Int? {
+        for entry in r.log.reversed() {
+            if case let .readReveal(token) = entry.command { return token }
+        }
+        return nil
+    }
+
+    func testOneOffscreenNotificationRevealsTheSameTile() throws {
+        var r = pendingReveal()
+        let token = try XCTUnwrap(requestedRead(r))
+        let inside = DockPoint(x: 2303, y: 79)
+        r.send(.pointerMoved(inside), at: 0.12)
+        XCTAssertEqual(r.policy.pendingPID, 42)
+        r.send(.revealRead(tile(42, revealedTile), token: token, pointer: inside), at: 0.15)
+        r.run(to: 0.19)
+        XCTAssertTrue(r.shows.isEmpty)
+        r.run(to: 0.30)
+        XCTAssertEqual(r.shows.map { $0.pid }, [42])
+        XCTAssertTrue(r.log.contains { $0.command == .show(pid: 42, anchor: revealedTile, edge: .bottom) })
+    }
+
+    func testCancelledOrLateRevealCannotShowAnyApp() throws {
+        let inside = DockPoint(x: 2303, y: 79)
+        for action in [DockEvent.pointerMoved(away), .mouseDownOutside, .selectionChanged(nil), .displaysChanged] {
+            var r = pendingReveal()
+            let token = try XCTUnwrap(requestedRead(r))
+            r.send(action, at: 0.10)
+            r.send(.revealRead(tile(42, revealedTile), token: token, pointer: inside), at: 0.20)
+            r.run(to: 1)
+            XCTAssertTrue(r.shows.isEmpty, "\(action)")
+        }
+        var r = pendingReveal()
+        let token = try XCTUnwrap(requestedRead(r))
+        r.send(.revealRead(tile(43, revealedTile), token: token, pointer: inside), at: 0.12)
+        r.run(to: 1)
+        XCTAssertTrue(r.shows.isEmpty)
+        var late = pendingReveal()
+        let stale = try XCTUnwrap(requestedRead(late))
+        late.send(.revealRead(tile(42, revealedTile), token: stale, pointer: inside), at: 0.65)
+        XCTAssertTrue(late.shows.isEmpty)
+        XCTAssertNil(late.policy.pendingPID)
+    }
+
+    func testStillHiddenTileDoesNotExtendTheOriginalRevealDeadline() throws {
+        var r = pendingReveal()
+        let edge = DockPoint(x: 2303, y: 1)
+        let hidden = tile(42, hiddenTile)
+        var requests = Set<Int>()
+        for t in [0.10, 0.18, 0.26, 0.34, 0.42] {
+            r.run(to: t)
+            let token = try XCTUnwrap(requestedRead(r))
+            XCTAssertTrue(requests.insert(token).inserted)
+            r.send(.revealRead(hidden, token: token, pointer: edge), at: t)
+            r.send(.selectionChanged(hidden, pointer: edge), at: t + 0.01)
+        }
+        r.run(to: 0.49)
+        let inFlight = try XCTUnwrap(requestedRead(r))
+        XCTAssertFalse(requests.contains(inFlight))
+        r.run(to: 0.50)
+        XCTAssertNil(r.policy.pendingPID)
+        r.send(.revealRead(tile(42, revealedTile), token: inFlight, pointer: edge), at: 0.51)
+        r.run(to: 2)
+        XCTAssertTrue(r.shows.isEmpty)
+        XCTAssertEqual(requestedRead(r), inFlight)
+    }
+
+    private func atMagnifiedDock() -> DockRig {
+        var r = measuredRig()
+        r.show(tile(42, DockRect(x: 2303, y: 5, width: 66, height: 82)),
+               pointer: DockPoint(x: 2336, y: 46), panel: widePanel, at: 0)
+        return r
+    }
+
+    func testCrossingTwoMagnifiedNeighboursPreservesTheOriginalPanel() {
+        var r = atMagnifiedDock()
+        let first = DockPoint(x: 2262, y: 53), second = DockPoint(x: 2190, y: 60)
+        r.send(.pointerMoved(first), at: 1)
+        r.send(.selectionChanged(tile(43, DockRect(x: 2212, y: 5, width: 132, height: 148))), at: 1.002)
+        // A 1 pt correction follows the first long move. AX delivers the next tile before the next mouse event.
+        r.send(.pointerMoved(DockPoint(x: 2263, y: 53)), at: 1.017)
+        r.send(.selectionChanged(tile(44, DockRect(x: 2152, y: 5, width: 132, height: 148)), pointer: second), at: 1.032)
+        r.send(.pointerMoved(second), at: 1.039)
+        r.send(.panelEntered, at: 1.09)
+        r.send(.pointerMovedInPanel(widePanel.mid), at: 1.091)
+        r.run(to: 2)
+        XCTAssertTrue(r.swaps.isEmpty)
+        XCTAssertEqual(r.policy.shownPID, 42)
+    }
+
+    func testShallowInwardMagnifiedCrossingButNotAFlatSlideKeepsThePanel() {
+        let neighbor = tile(43, DockRect(x: 2230, y: 5, width: 132, height: 148))
+        for (y, expected): (Double, Int32) in [(47, 42), (46, 43), (45, 43)] {
+            var r = atMagnifiedDock()
+            let point = DockPoint(x: 2244, y: y)
+            r.send(.pointerMoved(point), at: 1)
+            r.send(.selectionChanged(neighbor), at: 1.004)
+            XCTAssertEqual(r.policy.shownPID, expected)
+            if expected == 42 {
+                r.run(to: 1.20) // parking on the neighbour still selects it
+                XCTAssertEqual(r.policy.shownPID, 43)
+            }
+        }
     }
 
     // MARK: Races (X-11)

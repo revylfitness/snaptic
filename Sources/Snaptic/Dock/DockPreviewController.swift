@@ -151,9 +151,19 @@ final class DockPreviewController {
         guard !stopped else { return }
         let hidden = isHiddenFromDock(raw?.pid), voiceOver = voiceOverPreviews
         lastSelection = DockPreviewRules.mapped(raw, hiddenFromDock: hidden, buttonDown: false, voiceOver: voiceOver)
-        send(.selectionChanged(DockPreviewRules.mapped(raw, hiddenFromDock: hidden,
-                                                       buttonDown: NSEvent.pressedMouseButtons != 0,
-                                                       voiceOver: voiceOver)))
+        let mapped = DockPreviewRules.mapped(raw, hiddenFromDock: hidden, buttonDown: NSEvent.pressedMouseButtons != 0,
+                                             voiceOver: voiceOver)
+        if !watching, mapped?.showsPanel == true {
+            // The first selection can already be off screen, before its pointer watch starts.
+            policy.dockAutoHides = Self.dockAutoHides()
+            observer.geometry.setScreens(Self.screens())
+        }
+        send(.selectionChanged(mapped, pointer: DockPoint(NSEvent.mouseLocation)))
+    }
+
+    private func mappedSelection(_ raw: DockSelection?) -> DockSelection? {
+        DockPreviewRules.mapped(raw, hiddenFromDock: isHiddenFromDock(raw?.pid),
+                                buttonDown: NSEvent.pressedMouseButtons != 0, voiceOver: voiceOverPreviews)
     }
 
     /// The lease's freshness notification for `pid` (§2.3).
@@ -239,6 +249,11 @@ final class DockPreviewController {
 
     private func run(_ command: DockCommand) {
         switch command {
+        case let .readReveal(token):
+            observer.readForReveal { [weak self] selection in
+                guard let self else { return }
+                self.send(.revealRead(self.mappedSelection(selection), token: token, pointer: DockPoint(NSEvent.mouseLocation)))
+            }
         case let .watchPointer(on):
             if on { startWatching() } else { stopWatching() }
         case let .show(pid, anchor, edge), let .swap(pid, anchor, edge):
@@ -297,8 +312,6 @@ final class DockPreviewController {
     private func startWatching() {
         guard !watching else { return }
         watching = true
-        policy.dockAutoHides = Self.dockAutoHides()
-        observer.geometry.setScreens(Self.screens())
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
                                            .leftMouseDown, .rightMouseDown, .otherMouseDown]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in

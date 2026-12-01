@@ -70,7 +70,8 @@ package enum DockClickTarget: Equatable, Sendable {
 }
 
 package enum DockEvent: Equatable, Sendable {
-    case selectionChanged(DockSelection?)
+    case selectionChanged(DockSelection?, pointer: DockPoint? = nil)
+    case revealRead(DockSelection?, token: Int, pointer: DockPoint)
     case pointerMoved(DockPoint)
     /// Where the controller placed the panel (§R4: the corridor and swap intent need the panel's frame).
     case panelPlaced(DockRect)
@@ -108,6 +109,7 @@ package enum DockEvent: Equatable, Sendable {
 }
 
 package enum DockCommand: Equatable, Sendable {
+    case readReveal(token: Int)
     case watchPointer(Bool)
     case show(pid: Int32, anchor: DockRect, edge: DockEdge)
     case swap(pid: Int32, anchor: DockRect, edge: DockEdge)
@@ -125,6 +127,8 @@ package struct DockPolicyGeometry: Sendable {
     package var hitBand: @Sendable (DockSelection) -> DockRect
     /// The edge the Dock sits on, from the settled item frame.
     package var edge: @Sendable (DockSelection) -> DockEdge
+    /// The selected tile still crosses the screen edge, and the pointer is where it is sliding in.
+    package var revealing: @Sendable (DockSelection, DockPoint) -> Bool
     /// The rects one selection adds to the Dock zone (§4.1).
     package var zone: @Sendable (DockSelection) -> [DockRect]
     /// The corridor: the convex hull of the item frame and the panel's near edge, as a polygon.
@@ -132,11 +136,13 @@ package struct DockPolicyGeometry: Sendable {
 
     package init(hitBand: @escaping @Sendable (DockSelection) -> DockRect,
                  edge: @escaping @Sendable (DockSelection) -> DockEdge,
+                 revealing: @escaping @Sendable (DockSelection, DockPoint) -> Bool = { _, _ in false },
                  zone: @escaping @Sendable (DockSelection) -> [DockRect] = DockPolicyGeometry.plainZone,
                  corridor: @escaping @Sendable (DockRect, DockRect, DockEdge) -> [DockPoint]
                      = DockPolicyGeometry.plainCorridor) {
         self.hitBand = hitBand
         self.edge = edge
+        self.revealing = revealing
         self.zone = zone
         self.corridor = corridor
     }
@@ -232,6 +238,8 @@ package struct DockPreviewPolicy: Sendable {
     package static let agreeWindow = 0.5
     /// With auto-hide, show only after the Dock's frame has been unchanged this long (S0-7's fallback).
     package static let autoHideSettle = 0.1
+    /// Read an animating tile at most 20 times per second, only until the original agreement deadline.
+    private static let revealInterval = 0.05
     /// The Dock zone keeps at most this many rects.
     package static let zoneCap = 64
 
@@ -240,6 +248,8 @@ package struct DockPreviewPolicy: Sendable {
         var pid: Int32
         var edge: DockEdge
         var at: Double
+        // Intent belongs to the visible panel, even as several neighbouring selections pass underneath it.
+        var lastHeadingAt: Double?
     }
 
     private struct Candidate: Sendable {
@@ -248,8 +258,8 @@ package struct DockPreviewPolicy: Sendable {
         var dueAt: Double
         var agreeBy: Double
         var agreed = false
-        /// The last time the pointer was heading into the panel while this swap was held.
-        var lastHeadingAt: Double?
+        var revealToken: Int?
+        var nextRevealRead: Double?
     }
 
     private struct Sample: Sendable {
@@ -321,7 +331,21 @@ package struct DockPreviewPolicy: Sendable {
         var out: [DockCommand] = []
         if stopped { return out }
         switch event {
-        case let .selectionChanged(s): selectionChanged(s, now, &out)
+        case let .selectionChanged(s, point):
+            // AX can arrive before the throttled mouse event for this very move.
+            if let point, point != pointer { record(point, now) }
+            selectionChanged(s, now, &out)
+        case let .revealRead(s, token, point):
+            guard var c = candidate, c.revealToken == token else { break }
+            guard !Self.isDue(c.agreeBy, now), let s, s.showsPanel, c.selection.sameItem(as: s) else {
+                dropCandidate(now, &out)
+                break
+            }
+            if point != pointer { record(point, now) }
+            c.revealToken = nil
+            c.nextRevealRead = now + Self.revealInterval
+            candidate = c
+            selectionChanged(s, now, &out)
         case let .pointerMoved(p): pointerMoved(p, now, &out)
         case let .panelPlaced(rect):
             panel = rect
@@ -476,7 +500,7 @@ package struct DockPreviewPolicy: Sendable {
 
     private mutating func pointerMoved(_ p: DockPoint, _ now: Double, _ out: inout [DockCommand]) {
         record(p, now)
-        if !zoneContains(p) {
+        if !zoneContains(p) && !(dockAutoHides && candidate.map { geometry.revealing($0.selection, p) } == true) {
             lastOutsideZoneAt = now
             blockedItem = nil
             if let c = candidate, c.selection.byPointer {
@@ -503,6 +527,7 @@ package struct DockPreviewPolicy: Sendable {
     private mutating func panelEntered(_ now: Double, _ out: inout [DockCommand]) {
         guard shown != nil else { return }
         inPanel = true
+        shown?.lastHeadingAt = nil
         engagement.entered(at: now)
         if let c = candidate, c.selection.byPointer { dropCandidate(now, &out) }
         cancel(.grace)
@@ -525,6 +550,11 @@ package struct DockPreviewPolicy: Sendable {
             dropCandidate(now, &out)
             return
         }
+        if byPointer, dockAutoHides, let pointer, geometry.revealing(c.selection, pointer) {
+            waitForReveal(c, now, &out)
+            return
+        }
+        c.revealToken = nil
         if byPointer && !c.agreed { c.agreed = agrees(c.selection) }
         candidate = c
         if byPointer && !c.agreed {
@@ -548,9 +578,8 @@ package struct DockPreviewPolicy: Sendable {
                 dropCandidate(now, &out)
                 return
             }
-            if headingIn(now) { c.lastHeadingAt = now }
-            candidate = c
-            if let h = c.lastHeadingAt, !Self.isDue(h + Self.swapHold, now) {
+            if headingIn(now) { shown?.lastHeadingAt = now }
+            if let h = shown?.lastHeadingAt, !Self.isDue(h + Self.swapHold, now) {
                 setTimer(.candidate, at: h + Self.swapHold, now, &out)
                 return
             }
@@ -570,6 +599,22 @@ package struct DockPreviewPolicy: Sendable {
         reassess(now, &out)
     }
 
+    /// AX may notify only once, before the tile reaches the screen. Keep listening for a real leave/click
+    /// while the observer re-reads the current selection. Never use the projected tile as a show anchor.
+    private mutating func waitForReveal(_ original: Candidate, _ now: Double, _ out: inout [DockCommand]) {
+        guard !Self.isDue(original.agreeBy, now) else { dropCandidate(now, &out); return }
+        var c = original
+        c.agreed = false
+        let next = c.nextRevealRead ?? (c.at + Self.revealInterval)
+        if c.revealToken == nil && Self.isDue(next, now) {
+            nextToken += 1
+            c.revealToken = nextToken
+            out.append(.readReveal(token: nextToken))
+        }
+        candidate = c
+        setTimer(.candidate, at: c.revealToken == nil ? min(next, c.agreeBy) : c.agreeBy, now, &out)
+    }
+
     /// The pointer is in the Dock zone and the item's hit band (X2-10).
     private func agrees(_ s: DockSelection) -> Bool {
         guard let p = pointer else { return false }
@@ -579,11 +624,24 @@ package struct DockPreviewPolicy: Sendable {
     /// The last 50 ms of motion point into the triangle from the pointer to the panel's two near corners.
     private func headingIn(_ now: Double) -> Bool {
         guard let s = shown, let panel, let last = motion.last, last.at >= now - Self.motionWindow else { return false }
-        let recent = motion.filter { $0.at >= last.at - Self.motionWindow }
-        var start = recent.first ?? last
-        if recent.count < 2, motion.count >= 2 { start = motion[motion.count - 2] }
+        // Include the displacement that entered the sample window. A 1 pt correction immediately after a
+        // long move must not erase the direction of travel, even if the pointer had rested before that move.
+        let first = motion.firstIndex { $0.at >= last.at - Self.motionWindow } ?? motion.startIndex
+        let start = motion[max(0, first - 1)]
         let v = DockPoint(x: last.point.x - start.point.x, y: last.point.y - start.point.y)
         guard v.x != 0 || v.y != 0 else { return false }
+        // Magnified tiles can overlap the panel. A shallow but inward path through those tiles can curve
+        // into a far card before its straight-line ray intersects the near edge. A flat slide still swaps now.
+        if let tile = selection?.itemFrame, tile.intersects(panel) {
+            let p = last.point
+            switch s.edge {
+            case .bottom where v.y > 0 && p.y < panel.minY && p.x >= panel.minX && p.x <= panel.maxX,
+                 .left where v.x > 0 && p.x < panel.minX && p.y >= panel.minY && p.y <= panel.maxY,
+                 .right where v.x < 0 && p.x > panel.maxX && p.y >= panel.minY && p.y <= panel.maxY:
+                return true
+            default: break
+            }
+        }
         let corners = DockPolicyGeometry.nearCorners(panel, s.edge)
         let a = DockPoint(x: corners[0].x - last.point.x, y: corners[0].y - last.point.y)
         let b = DockPoint(x: corners[1].x - last.point.x, y: corners[1].y - last.point.y)
@@ -681,7 +739,7 @@ package struct DockPreviewPolicy: Sendable {
         if pausedTimers.contains(.candidate), var c = candidate {
             c.dueAt = shown == nil ? now + max(0, delay) : now
             c.agreeBy = now + Self.agreeWindow
-            if c.lastHeadingAt != nil { c.lastHeadingAt = now }
+            if shown?.lastHeadingAt != nil { shown?.lastHeadingAt = now }
             candidate = c
         }
         pausedTimers = []

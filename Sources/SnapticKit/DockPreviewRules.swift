@@ -111,6 +111,7 @@ package enum DockPreviewRules {
         DockPolicyGeometry(
             hitBand: { s in hitBand(s, snapshot()) },
             edge: { s in edge(s, snapshot()) },
+            revealing: { s, p in revealing(s, under: p, screens: snapshot().screens) },
             zone: { s in zone(s, snapshot()) },
             corridor: { item, panel, edge in DockGeometry.corridor(item: item, panel: panel, edge: edge).points })
     }
@@ -132,6 +133,27 @@ package enum DockPreviewRules {
         let e = edge(s, snapshot)
         return DockGeometry.hitBand(item: s.itemFrame, items: neighbours(of: s.itemFrame, snapshot.items, edge: e),
                                     edge: e, screen: screen)
+    }
+
+    /// An auto-hidden tile may be selected while its outer edge is still beyond the pointer's display.
+    /// Project it onto that edge only to keep the pending hover alive; the actual, visible frame must agree.
+    package static func revealing(_ s: DockSelection, under p: DockPoint, screens: [DockScreen]) -> Bool {
+        let r = s.itemFrame
+        guard !r.isDegenerate, let screen = DockGeometry.screen(holding: p, in: screens) else { return false }
+        let f = screen.frame
+        var landing = r
+        switch DockGeometry.edge(ofItem: r, dock: s.listFrame, on: screen) {
+        case .bottom:
+            guard r.minY < f.minY, r.maxY >= f.minY - r.height else { return false }
+            landing.y = f.minY
+        case .left:
+            guard r.minX < f.minX, r.maxX >= f.minX - r.width else { return false }
+            landing.x = f.minX
+        case .right:
+            guard r.maxX > f.maxX, r.minX <= f.maxX + r.width else { return false }
+            landing.x = f.maxX - r.width
+        }
+        return landing.outset(by: DockGeometry.zoneGrowth).contains(p)
     }
 
     /// One selection's zone rects: the Dock's frame (the union of item frames and the list frame) and the item grown
