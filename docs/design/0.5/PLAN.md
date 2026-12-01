@@ -563,12 +563,16 @@ as a setting. K2–K4 pin each one in a test.
    `pointerMoved` that left the Dock zone never shows.
 5. **The pointer must agree (X2-10).** A selection change shows or swaps only when the pointer is inside the Dock
    zone **and** inside the selected item's **hit band**. The band is the item's frame grown along the Dock by half
-   the gap to each neighbour, and stretched across the Dock to the screen edge. At a selection change with no
-   monitor installed, the controller reads `NSEvent.mouseLocation` once; that's a single read, not polling.
+   the gap to each neighbour, and stretched across the Dock to the screen edge. The controller samples the
+   pointer when it receives a selection change; the Dock notification can beat the next mouse event.
    - If the test fails, the show stays pending for up to 0.5 s. The pointer monitor is installed, and the test runs
      again on each move and on the next settled frame read. If it still fails after 0.5 s, the monitor is removed.
      K2 tests a selection that arrives with the pointer 2 pt outside the frame before the frame grows: the panel
      shows.
+   - An auto-hidden Dock can notify once while the tile is still off screen. While the pointer is where that
+     tile is sliding in, re-read the selected child and its frame off the main thread, at most once every 50 ms
+     until the same 0.5 s deadline. A different app, a click or a departure cancels the request. Only the
+     real tile frame can show a preview.
    - **The exception:** VoiceOver is running and “Show previews while VoiceOver is on” is on. The selection alone
      drives the panel then (`DockSelection.byPointer == false`), because the VoiceOver cursor moves it.
    - Keyboard selection of the Dock (⌃F3, Full Keyboard Access) changes the selection without the pointer, so it
@@ -591,11 +595,12 @@ as a setting. K2–K4 pin each one in a test.
 
 ### 4.2 Engagement, swap intent, corridor and latch (X-11, X-12, X-25)
 
-- **Swap intent.** A selection change while the panel is up is held for 120 ms when the pointer's last 50 ms of
-  motion points into the triangle from the pointer to the panel's two near corners. If the pointer is still heading
-  in after 120 ms, the swap waits (X2-23). It's checked again on each `pointerMoved`. It runs when the pointer has
-  stopped heading in for 120 ms while outside the panel, and it's dropped when the pointer enters the panel.
-  Otherwise it runs at 120 ms. S0-21 checks the numbers.
+- **Swap intent.** Use the last 50 ms of motion, including the move into that interval. Hold a swap when the
+  pointer heads between the panel's two near corners. If a magnified tile overlaps the panel, a shallow move
+  toward its near edge also counts while the pointer is within the span of that edge. Keep the original panel
+  as the pointer crosses further tiles. Entering the panel cancels the swap; stopping on another tile for
+  120 ms after the last inward move lets it swap (X2-23). A sideways slide with no inward motion swaps
+  immediately (PC-7, S0-21).
 - **Corridor.** The convex hull of the item frame and the panel's near edge. Inside it, the panel stays.
 - **Grace.** Outside the item, the corridor and the panel for **0.25 s** → hide (`left`). A constant, not a setting
   (G-6).
@@ -2394,3 +2399,4 @@ changed, and why.
 | R, PC-7 | Keep immediate swaps and the existing 50/120 ms intent rule; accept the measured flat-start miss | The start of that diagonal looks like an intentional slide. Adding 60 ms to every slide is the worse trade-off |
 | R, Block 3 (2026-11-30) | On 27.2.1 (26B131), S0-1(b) passed for a folder and web link. S0-3's ten Dock restarts produced ten confirmed observer re-attaches within 2 s, with no silent recovery. S0-2/S0-7 rest frames were recorded. No product rule changed | The headless MCP could open and dismiss the Dock menu through Accessibility but could not deliver a hover. Physical S0-25, the magnified S0-14/S0-21 movements, and M8's post-restart preview remain open. See [Block 3 measurements and restore](STEP0-NOTES.md#block-3-on-macos-2721) |
 | R, Block 3 (2026-12-01) | Hold release for the animated auto-hide reveal failure (S0-7/M12). Investigate the magnified far-card misses (S0-21) without changing PC-7’s immediate-swap decision. | [Headed tests on 88965d0](STEP0-NOTES.md#headed-dock-checks-on-88965d0): the Dock selected the six-window fixture but no panel appeared on 3/5 reveals at 0.15 s; only 9/20 magnified diagonals reached the original far card. Re-run both on the fix. M8 passed on 27.2.1. |
+| R, Block 3 fix (2026-12-01) | Re-read a still-revealing tile within the original agreement deadline (§4.1). Preserve the visible panel across multiple magnified tiles when the pointer is heading into it (§4.2). No dwell was added to sideways swaps. | [Headed retest on 1b93a42](STEP0-NOTES.md#dock-reveal-and-far-card-retest), 27.2.1: 13/13 animated and 5/5 instant reveals, 20/20 magnified diagonals and six sideways switches in at most 112 ms. Clears the two reported failures on this Mac. The other release gates stand. |

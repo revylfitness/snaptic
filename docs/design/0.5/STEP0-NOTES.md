@@ -3,7 +3,7 @@
 **0.5 platform decision (2026-11-30):** macOS 26.0 is the minimum; the download remains universal.
 References to 14/15 in the dated measurements describe the previous plan. Those app runs are retired.
 [Carried forward](#carried-forward-owner-or-hardware) and the [release checklist](MANUAL-CHECKS.md#release-sessions) track the
-replacement 26 runs, including native Intel. No earlier result has been credited to 26. The [December headed session](#headed-dock-checks-on-88965d0) updates the November Dock results below.
+replacement 26 runs, including native Intel. No earlier result has been credited to 26. The [December headed session](#headed-dock-checks-on-88965d0) found two pointer failures; the [fix and retest](#dock-reveal-and-far-card-retest) follow below.
 
 Host: macOS 27.2 (26B123), Apple Silicon (M4 Pro). Displays: an external 2560 × 1440 main display at 1 px per pt,
 frame (0, 0), visible frame (0, 88, 2560 × 1322), plus the built-in 1728 × 1117 pt display at 2 px per pt to its
@@ -352,3 +352,22 @@ unpinned app entries after restarting. The Dock was visible at the bottom with s
 **Replay the auto-hide failure:** let the Dock retract with the pointer outside. Move to the bottom edge under the fixture, let the Dock reveal, move into the magnified icon and hold still. Repeat after entering and leaving a successful preview. In the four follow-ups the same tile was selected under the same pointer position (2303, 1361); one immediate move and one move after a 0.4 s delay failed to show cards within 1.7 s. This establishes the symptom, not its cause. For the diagonal regression, repeat on the same wide six-card panel; verify the target card's identity, not just that some panel is still visible.
 
 **Restore verified:** both test apps quit and the original installed Snaptic was running again. The six Dock keys changed for the session were removed (all six were absent before testing). The pinned and recent entries, the 39 live tiles in order, the minimized-window list and the original Dock frame all matched the baseline. Only the Dock analytics timestamp changed. Snaptic’s saved preferences matched except for its launch history and update-check time after relaunch. The clipboard was not used.
+
+### Dock reveal and far-card retest
+
+**Why reveals failed.** In a diagnostic run of the old policy, four of six animated reveals selected the fixture but never showed a panel. The Dock sent one Accessibility notification while its tile was still 5 pt beyond the screen edge. When the pointer moved from the edge into the now-visible tile, Snaptic treated it as leaving the Dock. There was no second notification. The fix re-reads the current selection during that animation, off the main thread, and requires the same app and a real visible frame before showing.
+
+**Why diagonals failed.** A one-point pointer correction could obscure the direction of the preceding move. The Dock could also report the next tile before Snaptic received that mouse move. Each newly selected neighbour discarded the previous neighbour's 120 ms hold. A shallow path into an overlapping magnified tile could therefore swap away the original app. Snaptic now samples the pointer at selection time and carries inward motion across tiles for the visible panel. PC-7's immediate sideways switch and its 50/120 ms timings are unchanged.
+
+**Final candidate:** `1b93a42`, 2026-12-01, Apple silicon on macOS 27.2.1 (26B131). The headed agent-desktop MCP drove the local universal release build. The test checked the on-screen window, the Dock's selection, and the far card's Accessibility button and app label. A preliminary run saw all 12 panels, but a single first-launch read did not identify the cards on one. The final run sampled both window visibility and card identity within the same 1.7 s deadline, without a second hover.
+
+| Check | Result on the final candidate |
+|---|---|
+| S0-7 / M12: retract, reveal, enter, leave | Bottom Dock, delay 0, magnification 128. The correct cards appeared on **13/13** animated reveals (modifier 0.15) and **5/5** instant reveals (modifier 0), mixing immediate entry with a 0.4 s pause. With the pointer inside the panel, the Dock retracted below the 1440 pt screen (tile y = 1445) and cleared its selection; the same window, frame and far card remained on **16/16** entries. All 18 exits dismissed the panel, including one direct exit from the tile per modifier. |
+| S0-21: magnified far card | **20/20**, up from 9/20. The headed pointer crossed 1,459–1,491 pt in 385–719 ms on straight and flatter-start paths. Before and after each move the far-left target was a window button belonging to the original six-window fixture. The on-screen window ID and frame also matched on all 20. |
+| M7: ordinary hover and sideways switch | With a 200 ms hover delay and magnification off, three round trips between the six-window and two-window fixtures changed to the correct cards in 112/81, 70/88 and 92/94 ms (there/back). These are observed upper bounds, including sampling. |
+| S0-25 / M36: right-click | The fixture’s Dock menu opened and the cards disappeared. After Escape, 25 samples over 1.63 s saw no preview and no pointer movement. Leaving, confirming deselection and re-entering brought back the same app’s cards. The physical long-press case remains open. |
+
+**Restore:** the candidate and fixtures quit; the installed Snaptic and the previous foreground app were back. The full Dock preferences, all 29 pinned apps, recents, minimized windows and all 38 live tiles in order matched the pre-test snapshot. The pointer returned within 0.23 pt. Only Snaptic’s normal launch-history value changed after relaunch; the clipboard was not used.
+
+**Build verification:** 2,366 tests passed, strict lint passed with the YAML rules enabled, and the local release bundle and both executable slices (arm64 and x86_64) declare macOS 26.0. This session does not qualify macOS 26 or native Intel hardware.
