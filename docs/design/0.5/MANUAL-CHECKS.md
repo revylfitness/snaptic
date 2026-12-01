@@ -8,9 +8,52 @@ on macOS 15 (a VM, or an owner check on a 15 Mac).
 Record the OS build and the date in the Notes column. The automated coverage listed under "Already covered" checks
 the logic only; it doesn't replace the row.
 
-Branch `feature/v050-dock-previews`, 2026-11-14, macOS 27.2 (26B123). Automated state at R: `swift test` 2353 tests,
-0 failures; `scripts/lint.sh --strict` clean. CI runs `--selftest-launch`, `--selftest-controls` and
-`scripts/selftest-control-server.sh` on the PR.
+The 2026-11-30 candidate (`5370d39`, app changes through `931d7b2`) passed 2,359 local tests and strict lint,
+including the workflow rules with CI's pinned PyYAML wheel. CI also runs the launch and controls self-tests and
+the control-server test. Check CI on the commit proposed for release.
+
+## Release sessions
+
+**Start with the visible preview (about 25 minutes on an unlocked Mac).** Use an app with disposable windows.
+Move the pointer yourself or reconnect agent-desktop as `agent-desktop mcp --headed`; a person must perform the
+long press with agent-desktop 1.3.0. Save the Dock settings and live tile list before this session and follow
+the [Block 3 restore procedure](STEP0-NOTES.md#owner-session) afterwards.
+
+1. Hover until the app's cards appear. Right-click its tile, close the Dock menu without moving off the tile,
+   and wait longer than the configured preview delay. The cards must stay hidden until the pointer leaves
+   and re-enters. Repeat with a physical long press of at least half a second (S0-25, M36).
+2. Restart the Dock once, hover the same app as soon as its tile returns, and time from restart to **visible
+   cards** (M8: at most 2 s). The ten observer re-attachments already passed; a counter alone cannot pass M8.
+3. Follow the remaining Block 3 pointer trials: left and right Dock, magnification at 128, both auto-hide
+   modifiers, the timed hover sweep and 20 diagonals. Record whether the panel stays anchored and whether the
+   same app's far card remains reachable (S0-2/7/14/21, M7/M11/M12).
+
+Use the same setups for the rest of the checks. Record results in the tables below, with the source commit,
+OS build, date, and what the tester actually saw or measured. A row stays pending if only one part passed.
+
+| Setup | Manual rows to run together |
+|---|---|
+| Dock pointer, panel, keys and actions on disposable windows | M7, M8, M11, M12, M15, M17, M23, M24, M25, M36, M37, M40, M41, M42 |
+| Window Switcher, multiple windows, Spaces, full screen and displays | M1, M2, M4, M5, M6, M13, M14, M16, M19, M20, M32, M45 |
+| Accessibility, privacy, screen sharing and appearance | M18, M22, M26, M38, M39, M46, M48 |
+| Isolated test account: setup, upgrade/downgrade, settings, CLI, Safe Mode and DEBUG recovery drills | M27, M28, M29, M30, M31, M33, M34, M35, M43, M44, M47 |
+| Sleep, lock, wake, repeated enables, stalled apps and idle performance | M3, M9, M10, M21, M49, M50 |
+
+Use the [owner session](STEP0-NOTES.md#owner-session) for remaining S0 and hardware checks. Under the
+current macOS 14 minimum, **V** means an interactive macOS 15 run, and M4/M16 also have a 14-or-26 leg.
+If the minimum changes, update this matrix, the deployment target, the app's Info.plist, update feed checks and published
+requirements together. Reassign the applicable checks to the oldest supported OS. A retired OS row is N/A,
+never a pass; compiling a universal binary does not exercise its Intel behaviour on hardware.
+
+During normal use and the M49 idle comparison, record starting and ending **Observer rebuilds**, **Re-attaches**
+and idle wake-ups. Repeat with one Dock preference change and note the time. This distinguishes activity seen
+during preference changes from activity that persists at rest. Investigate a persistent burst before sign-off.
+
+Run the eight-hour S0-31 soak on the final candidate, including its specified session and display events. After
+CI, the blocker rows and the owner checks pass, merge the reviewed candidate and tag the resulting commit on
+`main` as `v0.5.0`.
+The release workflow signs, notarizes, verifies and attests the build; its `release` and `appcast` environments
+require owner approval. After publication, confirm a 0.4.0 install sees and installs the signed update.
 
 ## Before the checks
 
