@@ -1486,7 +1486,7 @@ records which answer was taken, and §R4 lists it.
 | S0-28 | Pointer monitor cost while the panel is up, with a 1 kHz mouse (X-10) | Under 2 % of one core; nothing installed while hidden | The monitor handles at most one move per display frame, and the cost is recorded | no |
 | S0-29 | 27.2: event posting refused, or Accessibility revoked, while `HotkeyTap` and the `DockKeys` tap are on. Does `SLPSPostEventRecordTo` trigger "prohibited from synthesizing events"? (Y-4) | Input keeps flowing; the tap is dropped; the raise result recorded | "Input keeps flowing; the tap is dropped" must pass. If `SLPSPostEventRecordTo` triggers the alert, the raise skips it on 27 (front process, then `kAXRaiseAction`) | yes |
 | S0-30 | 26.3+ and 27.2: the first click on a card in the non-activating panel (Y-4) | Acts on the first click | `acceptsFirstMouse` on the card view. If it still takes two clicks, Known limitation | yes |
-| S0-31 | 8 h soak: sleep and wake, a light/dark switch, a display change, another app's screen share, full screen in and out, an app hung across sleep; re-attach and hover-to-show counters (Y-4) | Previews work at the end; counters recorded | Must pass. A failure is a bug fixed before R | yes |
+| S0-31 | Optional 8 h soak: sleep and wake, a light/dark switch, a display change, another app's screen share, full screen in and out, an app hung across sleep; re-attach and hover-to-show counters (Y-4) | Previews work at the end; counters recorded | Investigate any observed failure; see the [0.5.0 release decision](MANUAL-CHECKS.md) | no |
 | S0-32 | DockDoor's defaults read from its Settings UI, run as a black box (G-19) | Recorded against §1.1 | §1.1 is corrected. Every default that differs from Snaptic's goes to the guide's "Switching from DockDoor" table (D1; D2-30, G3-8) | no |
 
 **Gates (P-12, P2-19, D2-8).** Each row is done before the item that needs it:
@@ -1506,7 +1506,6 @@ records which answer was taken, and §R4 lists it.
 | A4b | S0-27 |
 | A5 | S0-9, S0-20, S0-29 |
 | D1 | S0-32 |
-| R | S0-31 |
 
 Rows 1, 2, 4, 5, 10 and 12 run first because they can change the architecture. Run the oldest-OS legs on macOS 26:
 S0-1, S0-2, S0-4, S0-5, S0-17, S0-24 and S0-25; S0-30 specifically needs 26.3 or later. Run these and the M4/M16 checks
@@ -1548,7 +1547,7 @@ join it at A4a; A5, A6b and A2b join at A7. K3 (L) has slack only while K4 → A
 
 | ID | Size | Needs | Work | Done when |
 |---|---|---|---|---|
-| **S0** | M | — | §5 harness and STEP0-NOTES | Every row except S0-31 has a result on 27.2, and on 26 where required or marked as an owner check; S0-31 runs at R (P3-4). Each gate row is done before its item (§5 gates). Any **If it fails** answer taken is in STEP0-NOTES |
+| **S0** | M | — | §5 harness and STEP0-NOTES | Every row except the optional S0-31 has a result on 27.2, and on 26 where required or marked as an owner check. Each gate row is done before its item (§5 gates). Any **If it fails** answer taken is in STEP0-NOTES |
 | **K1** | M | S0-15 | `ModuleID.dockPreviews`; `H1-SITES.md` (H1, including the onboarding `requiredPermissions` line); the three non-switch sites (H1); the inert module shell; `NewModuleCard`; `DockConfig` (sanitize, defaults, backup allowlist); `DockFeature` and the `KillSwitches` doc comment; `KnownDockTools`; `EventCategory.dock`; `SentenceText.unit` and `properNames`; the shared privacy paths in `KitBackup` (§4.10); pinned tests (H7); lint rows (H8) | `H1-SITES.md` gives every hit a disposition. §6.1's K1 tests pass. The downgrade result is in `H1-SITES.md`. The H8 K1 rows land |
 | **K4** | M–L | K1 | `WindowCatalogRules` (`CatalogWindow`, inclusion, privacy, recency merge, sorts, badges, freshness) and `WindowLeaseLedger` | §6.1's K4 tests pass. The switcher's inclusion cases are moved here from the app, not copied |
 | **B1a** | S–M | K1 (the L14 and L20 rows) | Split `Switcher/PrivateAPIs.swift` into `Windows/PrivateWindowAPI.swift` and `Switcher/SystemHotkeys.swift`; update callers (H3); `git mv` `WindowManager` and `ThumbnailStore` to `Windows/` | A move only, with no behaviour change. M1 passes, and ⌘⇥ takeover still works (M4, first sentence). Rule 11, L2 and `stubs.tsv` are updated |
@@ -1572,7 +1571,7 @@ join it at A4a; A5, A6b and A2b join at A7. K3 (L) has slack only while K4 → A
 | **D1** | M | A9 | README and GUIDE: the Dock Previews section (G-13: one paragraph, five bullets with the keys, a permissions sentence, links to the guide and Switching from DockDoor); the GUIDE's Switching from DockDoor table (behaviour only, with every S0-32 default that differs; G3-8); switcher changes; Known limitations; kill switches; Upgrading; the CLI table; the H9 rows | `lint.sh --strict` README rules pass. Every H9 README and GUIDE row is done. The GUIDE has the Switching from DockDoor section and table, and the README links to it. If M38 recorded thumbnails in a share, Known limitations says so. The README and GUIDE strings this plan quotes match it word for word (P3-1) |
 | **D2** | S | D1 | `THIRD_PARTY_NOTICES.md` (DockDoor design credit, GPL-3.0, no code); `RELEASE-NOTES-0.5.0.md`, which lists the switcher's new cache limits; version 0.5.0 (500) | The `build.yml` version check passes against `docs/design/0.5/RELEASE-NOTES-0.5.0.md` (P-22). There is no `docs/design/0.5.0/` directory (D2-28) |
 | **D3** | S | D1 | Site: the H9 SITE rows | The site builds, and both rows read as H9 says, word for word (P3-1) |
-| **R** | — | all | Code review; manual checks on 27.2 and 26; owner checks on Apple silicon, including M4 and M16 on macOS 26; the S0-31 soak; PR | Every Blocker check passes. S0-31 passes. The owner checks are done, including the Apple silicon macOS 26 session. The PR is open with CI green |
+| **R** | — | all | Code review; manual checks on 27.2 and 26; owner checks on Apple silicon, including M4 and M16 on macOS 26; PR | For 0.5.0 the owner accepted the coverage in the [release checklist](MANUAL-CHECKS.md). Open checks retain their recorded status. Merge after CI passes; sign and notarize from the resulting tag. |
 
 About two releases' worth of 0.4 work: four L items (K3, A4a, A4b, A7) and about a dozen M.
 
@@ -2173,7 +2172,7 @@ Same legend as §R1. No r3 row is P or R. No finding reopens Q1–Q7. Changes ma
 | P3-1 | A | §4.24: whole-literal check, source-form interpolations; K5 creates the test, A4a to A7 and A8 append; README, GUIDE and site strings go to D1 and D3 |
 | P3-2 | A | §4.22 Kit `DockLive`, added at A6a and fed by A3, A4a and A5; §6 A6a and A9; `DockLiveTests` |
 | P3-3 | A | §6 Needs: B1b + A1a, A4a + B1b, A7 + A2b; done-whens of A2b, A4b, A5, A6b and A7 split by item; critical-path note |
-| P3-4 | A | §5 gates (D1: S0-32; R: S0-31); §6 S0 done-when excludes S0-31; R runs the soak |
+| P3-4 | A | §5 gates (D1: S0-32); originally moved S0-31 from S0 to R. The December 2 release decision made it optional. |
 | P3-5 | M | §2.3: 16 MB, with the 2400-pixel note. Modified: "as in 0.4" isn't claimed, because 0.4 has no per-entry cap |
 | P3-6 | A | §4.12 step 6, with X3-8 |
 | P3-7 | A | §2.1 (`AwakeCountdown.unit(_:_:_:)` moves unchanged), §6.1 K1, §4.18 (the delay value isn't a unit count) |

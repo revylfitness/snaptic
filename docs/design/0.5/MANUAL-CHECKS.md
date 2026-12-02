@@ -1,8 +1,13 @@
 # Snaptic 0.5 manual checks
 
 The hands-on checks for Dock Previews and the Window Switcher changes (PLAN §7), plus the S0 rows and launch checks
-that S0 left for the owner. Release gate: every **B** (Blocker) row passes on Apple silicon with macOS 27.2
+that S0 left for the owner. The original release plan called for every **B** (Blocker) row to pass on Apple silicon with macOS 27.2
 and, where **V** is marked, on Apple silicon with macOS 26. Intel Macs stay on 0.4.0.
+
+**0.5.0 release decision (2026-12-02):** The owner made the eight-hour soak (S0-31) optional and
+authorized shipping with the coverage recorded here. Pending rows stay pending. In particular, the Tahoe
+guest never entered system sleep, so recovery on wake is still unverified. CI, signing, notarization and
+the signed update feed are still required.
 
 **VM acceptance (2026-12-02):** A check that passes in an Apple silicon macOS VM counts for the OS tested.
 No physical repeat is required. Record the installed build, the input or event, and the observed result.
@@ -33,7 +38,7 @@ startup alert named `MallocNanoZone` and `MallocSpaceEfficient`. Opening the sam
 launched this copy with both allocator settings equal to 1; the picker and Dock cards then worked.
 Six ordinary Dock key-tap engage/disengage cycles also left Escape working. The 2,370 local tests,
 strict lint and app build passed. The [overnight guest run](#tahoe-stability-run) retained the same
-process and showed a Finder thumbnail afterward, but gaps in sampling leave S0-31 pending.
+process and showed a Finder thumbnail afterward, but gaps in sampling leave S0-31 incomplete.
 
 **Chooser and next candidate (`9d7dfdf`):** an isolated UI test on the same Tahoe guest opened the real
 onboarding and General views with fresh test settings. Before the fix, all five onboarding rows displayed
@@ -45,7 +50,7 @@ The full 2,370-test suite and strict lint passed on this source. A fresh Sparkle
 a signed feed item requiring arm64 and macOS 26.0, and rejected nine incorrectly constrained, validly signed items.
 On December 2 this package was installed in the Tahoe VM. With a clean Snaptic profile, setup completed
 with Dock Previews as the only enabled module (M29, M44). Both Dock menu gestures passed on the installed
-copy (M36). The overnight sampler ran on the earlier executable; this package still needs its own stability run.
+copy (M36). The overnight sampler ran on the earlier executable; there is no eight-hour result for this package.
 
 Local verification of the earlier universal candidate on macOS 27.2.1 (2026-11-30): 2,360 tests and strict lint passed.
 Both executable slices and the bundle declared 26.0. Sparkle 2.10.0’s version comparator, using the minimum
@@ -85,7 +90,7 @@ OS build, date, and what the tester actually saw or measured. A row stays pendin
 Use the [owner session](STEP0-NOTES.md#owner-session) for the S0 and hardware checks. The macOS 14 and 15
 app-compatibility runs are **N/A (retired)** for 0.5. Their applicable scenarios are pending on macOS 26.
 
-| Platform check | Status | Evidence required before tagging |
+| Platform check | Status | Evidence and open coverage |
 |---|---|---|
 | Apple silicon on macOS 26 | Partial — M4, M16, M29, M30, M36 and M44 pass | 26.6.2 (25G83): the upgrade/downgrade, Hidden Icons hide/show and first-click delivery passed. The switcher gave Command-Tab back to macOS and raised the selected window across Spaces. The final package passed first-run setup, right-click and long-press Dock menu dismissal, and the Dock-only permission menu. Other **V** checks remain open. |
 | Packaged app and updater | Local pass; CI required | Snaptic’s executable must contain only arm64; it and the bundle must require 26.0. The signed Sparkle item must require arm64 and macOS 26.0, with no upper OS limit. The verifier must reject an item missing either requirement. |
@@ -94,12 +99,12 @@ During normal use and the M49 idle comparison, record starting and ending **Obse
 and idle wake-ups. Repeat with one Dock preference change and note the time. This distinguishes activity seen
 during preference changes from activity that persists at rest. Investigate a persistent burst before sign-off.
 
-For S0-31, use the candidate containing the chooser fix somewhere the macOS instance running Snaptic
+For an optional S0-31 run, use the candidate containing the chooser fix somewhere the macOS instance running Snaptic
 can enter and leave system sleep. Collect eight hours of samples, account for the planned sleep with
 timestamps on that system, stall the disposable app across sleep, and capture the starting and ending
 diagnostics and a visible preview at the end. The current Tahoe guest did not deliver a system sleep/wake event.
 
-Once CI, the blocker rows and the owner checks pass, merge the reviewed candidate and tag the resulting commit on
+For the authorized 0.5.0 release, once CI passes, merge the reviewed candidate and tag the resulting commit on
 `main` as `v0.5.0`.
 The release workflow signs, notarizes, verifies and attests the build; its `release` and `appcast` environments
 require owner approval. After publication, confirm a 0.4.0 install on Apple silicon with macOS 26 or later sees and installs the signed update.
@@ -169,7 +174,7 @@ The [November measurements](STEP0-NOTES.md#block-3-on-macos-2721) covered the Do
 | S0-28 | A 1 kHz mouse over the panel | R | | Pending | Needs the hardware |
 | S0-29 | One `SLPSPostEventRecordTo` raise with Accessibility off | R | B | Pending | |
 | S0-30 | A card click on 27.2 and on 26.3+ | R | B | Pass | 27.2, 2026-11-18: the first click acted. On 26.6.2 (25G83), 2026-12-01, `a1dbd62`: with Terminal frontmost, one click restored minimized Pine and one click raised Slate from the hidden fixture. Actions were guest-generated; the native VM viewer showed the actual cards. See M16 for the separate question of which Space comes forward. |
-| S0-31 | 8 h soak of the R build: sleep and wake, light and dark, a display change, a screen share, full screen in and out, an app hung across sleep | R | B | Pending | The [Tahoe guest run](#tahoe-stability-run) on `349d717` had four long sampling gaps and no observed guest sleep/wake. No eight-hour run of `9d7dfdf` with the fixture stalled across system sleep has been observed. The superseded `a1dbd62` run ended after 57 samples and is not credited. |
+| S0-31 | Optional 8 h soak: sleep and wake, light and dark, a display change, a screen share, full screen in and out, an app hung across sleep | — | | Pending | The [Tahoe guest run](#tahoe-stability-run) on `349d717` had four long sampling gaps and no observed guest sleep/wake. No eight-hour run of `9d7dfdf` with the fixture stalled across system sleep has been observed. The superseded `a1dbd62` run ended after 57 samples and is not credited. |
 
 ### Tahoe stability run
 

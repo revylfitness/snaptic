@@ -63,7 +63,7 @@ with the item it gates, and grouped under **Owner session**.
 | S0-28 | Needs a 1 kHz mouse. | Carried |
 | S0-29 | Needs taps and an Accessibility revoke. | Carried |
 | S0-30 | **2026-11-18, Block 2.** A harness panel over a test app's tile with a test app front, three posted clicks per variant. **The product's settings (can't become key, accepts first mouse): 9 of 9 in the re-run**, including the run's first click; panel never key, harness never active, the front app unchanged. Not accepting first mouse: 3 of 3 too. Can become key: the first click made the panel key and **activated the harness**; with first mouse off as well, that first click reached the panel but not the card. In run 1, the very first click reached neither the panel nor the card (cause not found; the panel had just been shown), and the next 2 acted; it didn't recur in the re-run. | **Pass** on 27.2 with the product's settings, as built. 26.3+ carried (Block 7) |
-| S0-31 | 8 h soak at R. | Carried |
+| S0-31 | Optional 8 h soak. | Incomplete; see the [Tahoe sampling record](MANUAL-CHECKS.md#tahoe-stability-run) and the owner's December 2 release decision in that checklist. |
 | S0-32 | DockDoor run as a black box. | Carried |
 
 **No §5 scope contingency fires.** S0-1 passes on 27.2. Its 15 leg, and S0-2 on both OSes, are still open, and
@@ -242,7 +242,7 @@ Homebrew cask metadata. No tool's source was read. With every team pending, K1 m
 | S0-28 | A 1 kHz mouse moving over the harness panel while CPU is logged | A4a | no |
 | S0-29 | With taps on: turn off Accessibility for the harness host (as S0-20c), and allow one `SLPSPostEventRecordTo` raise; report any "prohibited from synthesizing events" alert | A5 | yes |
 | S0-30 | Click a card in the harness panel once, on 27.2 and on 26.3+ (needs a Mac on 26). Done 2026-11-18 on 27.2 (Block 2); left: 26.3+ | A4a | yes |
-| S0-31 | 8 h soak of the R build: sleep and wake, a light/dark switch, a display change, another app's screen share, full screen in and out, an app hung across sleep | R | yes |
+| S0-31 | Optional 8 h soak: sleep and wake, a light/dark switch, a display change, another app's screen share, full screen in and out, an app hung across sleep | — | no |
 | S0-32 | Install DockDoor (best in a separate macOS account), read every setting's default from its Settings UI, quit and remove it. Its source is never opened | D1 | no |
 
 Run S0-1 and S0-2 as early as possible on 26: their failure changes whether Dock Previews ships. S0-4, S0-5
@@ -308,9 +308,9 @@ screenshot of System Settings › Displays › Arrange; the Privacy grants for A
    - An iPad: Sidecar for S0-10 (10 min).
    - S0-32 DockDoor black box, in a separate account (20 min).
    - S0-15 `codesign -dv` on downloads (10 min).
-   - S0-31: 8 h soak of the R build, unattended.
+   - S0-31 (optional): 8 h soak, with system sleep and wake recorded on the Mac running Snaptic.
 
-**Time:** Blocks 1–6 take about 2 h 50 min on this Mac. Budget Block 7 separately for the Apple silicon macOS 26 session, peripherals and the 8 h soak at R.
+**Time:** Blocks 1–6 take about 2 h 50 min on this Mac. Budget Block 7 separately for the Apple silicon macOS 26 session and peripherals.
 
 ### Block 3 on macOS 27.2.1
 
