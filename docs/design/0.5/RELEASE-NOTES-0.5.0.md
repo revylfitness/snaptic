@@ -56,9 +56,9 @@
 - Thumbnails of minimized and other-Space windows use a private macOS capture, only on macOS versions it has been checked on; elsewhere they show the last one Snaptic saw, then the app icon.
 - Snaptic is English only.
 
-## Hardware checks pending
+## Release checks remaining
 
-On Apple silicon with macOS Tahoe 26.6.2, testing covered Command-Tab takeover and return to macOS, and selecting minimized, hidden, other-desktop and full-screen windows. The [release checklist](https://github.com/revylfitness/snaptic/blob/main/docs/design/0.5/MANUAL-CHECKS.md) tracks the remaining checks, including:
+On Apple silicon with macOS Tahoe 26.6.2, testing covered Command-Tab takeover and return to macOS, and selecting minimized, hidden, other-desktop and full-screen windows. The final candidate also completed first-run setup in a Tahoe VM. Right-clicking or holding Finder’s Dock icon showed its menu without a preview covering it. The [release checklist](https://github.com/revylfitness/snaptic/blob/main/docs/design/0.5/MANUAL-CHECKS.md) tracks the remaining checks, including:
 
 - The Dock at the bottom, left, and right, hidden automatically and magnified, on several displays; Stage Manager.
 - Sleep, wake, locking, and Dock restarts.

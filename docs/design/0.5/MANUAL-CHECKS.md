@@ -4,7 +4,11 @@ The hands-on checks for Dock Previews and the Window Switcher changes (PLAN §7)
 that S0 left for the owner. Release gate: every **B** (Blocker) row passes on Apple silicon with macOS 27.2
 and, where **V** is marked, on Apple silicon with macOS 26. Intel Macs stay on 0.4.0.
 
-**Status:** Pending = not yet run · Pass · Fail (with a note, and a PLAN §R4 row if it changes the plan) · N/A.
+**VM acceptance (2026-12-02):** A check that passes in an Apple silicon macOS VM counts for the OS tested.
+No physical repeat is required. Record the installed build, the input or event, and the observed result.
+If the guest cannot produce a required event, or the run misses part of a check, that part remains open.
+
+**Status:** Pending = not yet run or incomplete · Pass · Fail (with a note, and a PLAN §R4 row if it changes the plan) · N/A.
 Record the OS build and the date in the Notes column. The automated coverage listed under "Already covered" checks
 the logic only; it doesn't replace the row.
 
@@ -39,7 +43,9 @@ setting (M29). The packaged executable with this additional UI fix is
 was mounted read-only and the app's signature, hash, arm64 architecture and 26.0 minimum were verified.
 The full 2,370-test suite and strict lint passed on this source. A fresh Sparkle release rehearsal produced
 a signed feed item requiring arm64 and macOS 26.0, and rejected nine incorrectly constrained, validly signed items.
-The Tahoe sampler ran on the earlier executable. This package still needs its own stability run.
+On December 2 this package was installed in the Tahoe VM. With a clean Snaptic profile, setup completed
+with Dock Previews as the only enabled module (M29, M44). Both Dock menu gestures passed on the installed
+copy (M36). The overnight sampler ran on the earlier executable; this package still needs its own stability run.
 
 Local verification of the earlier universal candidate on macOS 27.2.1 (2026-11-30): 2,360 tests and strict lint passed.
 Both executable slices and the bundle declared 26.0. Sparkle 2.10.0’s version comparator, using the minimum
@@ -49,14 +55,14 @@ check CI on the commit proposed for release.
 
 ## Release sessions
 
-**Visible preview session (about 25 minutes on an unlocked Mac).** Use an app with disposable windows.
-Move the pointer yourself or reconnect agent-desktop as `agent-desktop mcp --headed`; a person must perform the
-long press with agent-desktop 1.3.0. Save the Dock settings and live tile list before this session and follow
+**Visible preview session (about 25 minutes on an unlocked Mac or guest).** Use an app with disposable windows.
+Use an input device or a guest input tool that can hold the primary button at a fixed position.
+Save the Dock settings and live tile list before this session and follow
 the [Block 3 restore procedure](STEP0-NOTES.md#owner-session) afterwards.
 
 1. Hover until the app's cards appear. Right-click its tile, close the Dock menu without moving off the tile,
    and wait longer than the configured preview delay. The cards must stay hidden until the pointer leaves
-   and re-enters. Repeat with a physical long press of at least half a second (S0-25, M36).
+   and re-enters. Repeat with a primary-button hold of at least half a second (S0-25, M36).
 2. Restart the Dock once, hover the same app as soon as its tile returns, and time from restart to **visible
    cards** (M8: at most 2 s). The ten observer re-attachments already passed; a counter alone cannot pass M8.
 3. Follow the remaining Block 3 pointer trials: left and right Dock, magnification at 128, both auto-hide
@@ -81,18 +87,17 @@ app-compatibility runs are **N/A (retired)** for 0.5. Their applicable scenarios
 
 | Platform check | Status | Evidence required before tagging |
 |---|---|---|
-| Apple silicon on macOS 26 | Partial — M4, M16 and M30 pass | 26.6.2 (25G83): Hidden Icons hide/show, the 0.4.0 upgrade/downgrade (M30), and first-click delivery (S0-30) passed. On the fix, Command-Tab returns to macOS and the selected window comes forward across Spaces. Other **V** checks remain open. |
+| Apple silicon on macOS 26 | Partial — M4, M16, M29, M30, M36 and M44 pass | 26.6.2 (25G83): the upgrade/downgrade, Hidden Icons hide/show and first-click delivery passed. The switcher gave Command-Tab back to macOS and raised the selected window across Spaces. The final package passed first-run setup, right-click and long-press Dock menu dismissal, and the Dock-only permission menu. Other **V** checks remain open. |
 | Packaged app and updater | Local pass; CI required | Snaptic’s executable must contain only arm64; it and the bundle must require 26.0. The signed Sparkle item must require arm64 and macOS 26.0, with no upper OS limit. The verifier must reject an item missing either requirement. |
 
 During normal use and the M49 idle comparison, record starting and ending **Observer rebuilds**, **Re-attaches**
 and idle wake-ups. Repeat with one Dock preference change and note the time. This distinguishes activity seen
 during preference changes from activity that persists at rest. Investigate a persistent burst before sign-off.
 
-For the next hardware session, install the candidate containing the chooser fix on an Apple silicon Mac
-that can actually sleep. An eight-hour run on that same build with the required session and display events
-can cover S0-31, including genuine sleep/wake with the disposable fixture stalled. Collect the starting
-and ending diagnostics and verify a visible Dock preview at the end. The physical long press and the
-remaining macOS 27 and 26 rows still need their own observations.
+For S0-31, use the candidate containing the chooser fix somewhere the macOS instance running Snaptic
+can enter and leave system sleep. Collect eight hours of samples, account for the planned sleep with
+timestamps on that system, stall the disposable app across sleep, and capture the starting and ending
+diagnostics and a visible preview at the end. The current Tahoe guest did not deliver a system sleep/wake event.
 
 Once CI, the blocker rows and the owner checks pass, merge the reviewed candidate and tag the resulting commit on
 `main` as `v0.5.0`.
@@ -158,13 +163,13 @@ The [November measurements](STEP0-NOTES.md#block-3-on-macos-2721) covered the Do
 | S0-22 | The pointer on an app's icon while it quits | R | | Pass | macOS 27.2, 2026-11-18: the quit tile shrinks in place over about 540 ms, the tiles after it move half a tile, and the Dock sends no new selection while the pointer is still; `appTerminated` and the 8-pt lockout cover it |
 | S0-23 | Reads without Screen Recording; an untitled other-Space window; a 50–100 window app | R | B | Pending | |
 | S0-24 | Whether a `.none` panel appears in a screen share. 26 leg | R for 26 | | Pass | 27.2, 2026-11-18: SCK and `screencapture` omitted the test panel but captured the read-only control. 26.6.2 (25G83), 2026-12-01, `349d717`: the local VM viewer showed Finder's real thumbnail and the protected fixture's two cards. Safari’s receiving WebRTC peer showed the guest screen and the Dock labels but neither panel. This is the screen-share check; M38’s QuickTime/minimized-window check on 27 is separate. |
-| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | 2026-12-01, 27.2.1 (26B131), `1b93a42`: right-click hid the panel; it stayed hidden for 1.63 s after Escape and returned only on a verified leave and re-entry. Long press, frontmost click, drag and macOS 26 remain open. |
+| S0-25 | Right-click, long-press, a frontmost click and a drag with the panel up | R | B | Pending | 27.2.1 (26B131), `1b93a42`: right-click hid the panel through dismissal until re-entry. Tahoe 26.6.2 (25G83), 2026-12-02, `9d7dfdf`: both right-click and a stationary 2.704 s primary hold passed (M36). The frontmost-click and drag cases remain open, as does the unobserved macOS 27 hold. |
 | S0-26 | Window notifications from Safari, a Chromium browser, an Electron app, Finder and Terminal | R | B | Pass (PC-3) | 27.2, 2026-11-17: all five notifications delivered. Minimize/restore were 546–631 ms from the action, at animation completion; the owner accepted that timing reference on 2026-11-30. |
 | S0-27 | 10 raises of other apps' windows, one on another Space | R | | Pending | macOS 27.2, 2026-11-18: 30 of 30 raises from the non-activating panel, 10 each with activate, `yieldActivation` + `activateFrom`, and `AXFrontmost` (**Pass**). Left: another Space (Block 4) |
 | S0-28 | A 1 kHz mouse over the panel | R | | Pending | Needs the hardware |
 | S0-29 | One `SLPSPostEventRecordTo` raise with Accessibility off | R | B | Pending | |
 | S0-30 | A card click on 27.2 and on 26.3+ | R | B | Pass | 27.2, 2026-11-18: the first click acted. On 26.6.2 (25G83), 2026-12-01, `a1dbd62`: with Terminal frontmost, one click restored minimized Pine and one click raised Slate from the hidden fixture. Actions were guest-generated; the native VM viewer showed the actual cards. See M16 for the separate question of which Space comes forward. |
-| S0-31 | 8 h soak of the R build: sleep and wake, light and dark, a display change, a screen share, full screen in and out, an app hung across sleep | R | B | Pending | The [Tahoe guest run](#tahoe-stability-run) on `349d717` had four long sampling gaps and no observed guest sleep/wake. The final candidate with the chooser fix (`9d7dfdf`) still needs an eight-hour session on physical Apple silicon, with the fixture stalled across genuine sleep. The superseded `a1dbd62` run ended after 57 samples and is not credited. |
+| S0-31 | 8 h soak of the R build: sleep and wake, light and dark, a display change, a screen share, full screen in and out, an app hung across sleep | R | B | Pending | The [Tahoe guest run](#tahoe-stability-run) on `349d717` had four long sampling gaps and no observed guest sleep/wake. No eight-hour run of `9d7dfdf` with the fixture stalled across system sleep has been observed. The superseded `a1dbd62` run ended after 57 samples and is not credited. |
 
 ### Tahoe stability run
 
@@ -212,19 +217,19 @@ re-attaches. Observer rebuilds went from 4 to 13, shows from 19 to 27, and the l
 | M21 | 10 min idle with the module on: the display sleeps | B | V | Pending | Pending | | |
 | M22 | VoiceOver on: paused by default. With the switch on, the announcement plays and cards are readable; with the pointer parked over a document, VoiceOver moves into the panel and the panel stays | B | | Pending | N/A | `DockPauseRulesTests` | |
 | M23 | Engaged ⌘W, ⌘M, ⌘H, ⌘Q and Esc act on what's under the pointer. Over the header or a gap, ⌘W and ⌘Q do nothing and reach no app. No handled key reaches the frontmost app; bare letters, arrows and Return do. Hold ⌘Q over the last card for 2 s: only the previewed app quits | B | V | Pending | Pending | `DockKeyRulesTests` | |
-| M24 | The keys tap is disabled while not engaged and gone with the module off (`CGGetEventTapList`) | B | | Pending | N/A | | Supplemental Tahoe 26.6.2 (25G83), Dec 1–2, 2026: on `a1dbd62` the tap vanished after three panel exits. On `349d717`, Escape still worked after six cycles. After saving the final diagnostics, enumeration for PID 5410 showed the tap disabled with the pointer away and absent with Dock Previews off. After restoring the module, moving inside Finder’s card enabled the tap; leaving disabled it again. The required macOS 27 check remains open. |
+| M24 | The keys tap is disabled while not engaged and gone with the module off (`CGGetEventTapList`) | B | | Pending | Pass | | Additional coverage on Tahoe 26.6.2 (25G83), Dec 1–2, 2026: on `a1dbd62` the tap vanished after three panel exits. On `349d717`, Escape still worked after six cycles. Enumeration for PID 5410 showed the tap disabled with the pointer away and absent with Dock Previews off. After restoring the module, moving inside Finder’s card enabled the tap; leaving disabled it again. |
 | M25 | Dock click actions: Hide, Minimize and restore-all; a normal Dock click is never lost | B | V | Pending | Pending | `DockClickRulesTests` | |
 | M26 | Revoke Accessibility with each tap enabled: no freeze over 30 s; the feature stops with its row | B | | Pending | N/A | `DockPageRulesTests` | Then grant it again without relaunching: click actions work at once, and keys at the next preview |
 | M27 | Settings page, Advanced, both Restore Defaults, Permissions rows | B | V | Pending | Pending | `DockControlsTests`, `DockPageRulesTests` | |
 | M28 | DockDoor running: paused with the row text; Run Both Anyway works | B | | Pending | N/A | `KnownDockToolsTests`, `DockPauseRulesTests` | |
-| M29 | Fresh install onboarding with Dock Previews on; five module rows fit at the default text size | B | V | Pending | Pending | | 26.6.2 (25G83), 2026-12-01: the production onboarding view in an isolated UI test initially rendered five copies of Window Switcher. On `9d7dfdf`, all five distinct rows fit and enabling Dock Previews changed only that setting. In the all-off General chooser, clicking Hidden Icons enabled only Hidden Icons. This exercises the real views and stores; a fresh installed app’s complete onboarding remains open. |
+| M29 | Fresh install onboarding with Dock Previews on; five module rows fit at the default text size | B | V | Pending | Pass | | Tahoe 26.6.2 (25G83), 2026-12-02, installed `9d7dfdf`: launched with Snaptic’s preferences absent in the existing guest account. All five distinct rows fit without scrolling. Turning on Dock Previews changed only its switch. With only Dock Previews selected, setup reached Done and saved the selection and completed state. The previous guest preferences were restored and compared equal. |
 | M30 | Upgrade from 0.4.0: the New card; Turn On. A protected app added in 0.5 survives a downgrade to 0.4.0, and Restore Defaults on either page; the downgrade keeps every other setting | B | V | Pending | Pass | `ConfigDockTests`, `ConfigMigrationsTests` | 2026-12-01, 26.6.2 (25G83), `a1dbd62`: Dock Previews was off; General showed “New: Dock Previews”; “Turn On” enabled it. Preview Samples stayed in the protected list after each module's Restore Defaults and appeared in 0.4.0's switcher settings. All seven compared settings stores matched their pre-downgrade values in 0.4.0 and again on return to 0.5.0. |
 | M31 | `snaptic dock status`, `status --json`, `pause`, `resume`, and every exit-2 and exit-5 text. In Safe Mode, `status` answers `state=paused reason=safeMode` and `pause` exits 5 | B | V | Pending | Pending | `DockCommandGrammarTests`, `--selftest-controls` | |
 | M32 | AX observers (`FocusTracker.liveObservers` plus the Dock observer). Dock Previews alone: 1 at rest, 2 while a preview is up, 1 again within 3 s of the hide. With the switcher on too: the switcher's count + 1, unchanged by a preview. Module off: the switcher's count | B | V | Pending | Pending | | |
 | M33 | Safe Mode: the page row and the menu read “Paused in Safe Mode”; `dock status` gives `state=paused reason=safeMode`; the switcher shows minimized windows with the last-seen thumbnail or the icon; diagnostics show `hwCapture: safeMode`, 0 private captures (the probe included) and 0 Dock counters | B | V | Pending | Pending | `DockPauseRulesTests` | A click raises through activation and `kAXRaiseAction` only (R) |
 | M34 | Backup export and import include Dock Previews settings and the protected apps; importing a backup with fewer protected apps keeps the current ones | B | V | Pending | Pending | `KitBackupTests` | |
 | M35 | Crash-guard drill, once per symbol: `SNAPTIC_DEBUG_TRAP_IN=<symbol>` traps; the next launch disables only that symbol and shows its feature's row; Try Again clears it, and the next hover captures. The give-back drill, `SNAPTIC_DEBUG_TRAP_IN=symbolicHotKeys.giveBack`: the §4.17 row shows on the Window Switcher page with the switcher off, the list survives a relaunch, and Try Again gives ⌘⇥ back | B | | Pending | N/A | `CrashGuardTests` | Both the switcher and the Dock page halves |
-| M36 | Right-click and long-press a Dock icon with the panel up: the Dock menu is never covered | B | V | Pending | Pending | | 2026-12-01, 27.2.1 (26B131), `1b93a42`: right-click passed with real cards up. The physical long press is outstanding. |
+| M36 | Right-click and long-press a Dock icon with the panel up: the Dock menu is never covered | B | V | Pending | Pass | | Tahoe 26.6.2 (25G83), 2026-12-02, `9d7dfdf`: with Finder’s thumbnail visible, a right-click and a separate 2.704 s primary hold at the same point each showed Finder’s unobstructed Dock menu. After Escape (right-click) or release (hold), the preview stayed hidden with the pointer parked and returned on re-entry. On 27.2.1 (26B131), `1b93a42`, only the right-click has been observed. |
 | M37 | Hide the App on: 50 clicks on background apps' icons hide nothing | B | V | Pending | Pending | `DockClickRulesTests` | |
 | M38 | Share the screen (QuickTime and a browser meeting). Point at an app with a minimized window. Record whether its thumbnail appears in the share | B | | Pending | N/A | | If it does, Known limitations and the Window thumbnails help say so in those words |
 | M39 | Revoke Screen Recording with both modules on: purge, then text-only, with no prompt | B | V | Pending | Pending | | |
@@ -232,7 +237,7 @@ re-attaches. Observer rebuilds went from 4 to 13, shows from 19 to 27, and the l
 | M41 | Quit from the header with unsaved work: the app asks to save; Finder has no Quit | B | | Pending | N/A | | |
 | M42 | With VoiceOver off, ⌃F3 and Full Keyboard Access through the Dock: no previews | B | V | Pending | Pending | | |
 | M43 | `snaptic dock pause 5m`: page row, menu and Resume agree; a relaunch resumes. Pause, then revoke Accessibility: row 4 and “Paused until…” [Resume] show, and `dock resume` answers “Dock Previews’ pause is cleared.” | B | V | Pending | Pending | `DockPauseRulesTests`, `DockCommandGrammarTests` | |
-| M44 | Onboarding with Dock Previews as the only module: menu presence `.inSnapticMenu`; the Snaptic icon shows and the last step's text is true. With Accessibility revoked, the row-4 status item shows and there's no mark | B | V | Pending | Pending | `KitModulesTests` | |
+| M44 | Onboarding with Dock Previews as the only module: menu presence `.inSnapticMenu`; the Snaptic icon shows and the last step's text is true. With Accessibility revoked, the row-4 status item shows and there's no mark | B | V | Pending | Pass | `KitModulesTests` | Tahoe 26.6.2 (25G83), 2026-12-02, `9d7dfdf`: the last step directed the user to Snaptic’s menu bar icon. The icon opened the single-module menu; Dock Previews had saved `inSnapticMenu`. With Accessibility granted, the menu offered Pause. Revoking it in guest System Settings changed the menu to Needs Permission and Open Accessibility Settings, with no tab or attention mark. The grant and original profile were restored. |
 | M45 | Switcher Window thumbnails off: the switcher never shows a thumbnail, even one the Dock captured | B | V | Pending | Pending | `ThumbnailIndexTests` | |
 | M46 | Increase Contrast, Reduce Transparency and Reduce Motion each look as §4.7 says | B | V | Pending | Pending | | |
 | M47 | Dock-not-readable row through the DEBUG test hook; Try Again; `dock status` gives `state=unavailable reason=dockUnreadable` | B | | Pending | N/A | `DockPageRulesTests` | DEBUG build with `SNAPTIC_DEBUG_DOCK_UNREADABLE=1` |

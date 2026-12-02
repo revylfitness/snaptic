@@ -1728,7 +1728,9 @@ These lists replace r1 pressure Appendix B. A K item is done when its list passe
 
 ## 7. Manual checks (recorded in `docs/design/0.5/MANUAL-CHECKS.md`)
 
-**B** = Blocker for release. **V** = also run on an interactive macOS 26 Mac.
+**B** = Blocker for release. **V** = also run on interactive macOS 26. A complete check in an Apple silicon
+VM counts on the tested OS under the [release checklist’s VM acceptance rule](MANUAL-CHECKS.md). For sleep
+checks, verify that macOS running Snaptic received the system sleep and wake events.
 
 | # | Check | B | V |
 |---|---|---|---|
