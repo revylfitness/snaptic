@@ -28,7 +28,8 @@ startup alert named `MallocNanoZone` and `MallocSpaceEfficient`. Opening the sam
 `89b15cc519955cd1`. M4 and all eight M16 cases passed on it. Screen Recording’s **Quit & Reopen**
 launched this copy with both allocator settings equal to 1; the picker and Dock cards then worked.
 Six ordinary Dock key-tap engage/disengage cycles also left Escape working. The 2,370 local tests,
-strict lint and app build passed. The eight-hour run on this binary is still in progress (S0-31).
+strict lint and app build passed. The [overnight guest run](#tahoe-stability-run) retained the same
+process and showed a Finder thumbnail afterward, but gaps in sampling leave S0-31 pending.
 
 **Chooser and next candidate (`9d7dfdf`):** an isolated UI test on the same Tahoe guest opened the real
 onboarding and General views with fresh test settings. Before the fix, all five onboarding rows displayed
@@ -38,7 +39,7 @@ setting (M29). The packaged executable with this additional UI fix is
 was mounted read-only and the app's signature, hash, arm64 architecture and 26.0 minimum were verified.
 The full 2,370-test suite and strict lint passed on this source. A fresh Sparkle release rehearsal produced
 a signed feed item requiring arm64 and macOS 26.0, and rejected nine incorrectly constrained, validly signed items.
-The running Tahoe stability test predates the chooser fix; don't count that run as a soak of this package.
+The Tahoe sampler ran on the earlier executable. This package still needs its own stability run.
 
 Local verification of the earlier universal candidate on macOS 27.2.1 (2026-11-30): 2,360 tests and strict lint passed.
 Both executable slices and the bundle declared 26.0. Sparkle 2.10.0’s version comparator, using the minimum
@@ -163,7 +164,26 @@ The [November measurements](STEP0-NOTES.md#block-3-on-macos-2721) covered the Do
 | S0-28 | A 1 kHz mouse over the panel | R | | Pending | Needs the hardware |
 | S0-29 | One `SLPSPostEventRecordTo` raise with Accessibility off | R | B | Pending | |
 | S0-30 | A card click on 27.2 and on 26.3+ | R | B | Pass | 27.2, 2026-11-18: the first click acted. On 26.6.2 (25G83), 2026-12-01, `a1dbd62`: with Terminal frontmost, one click restored minimized Pine and one click raised Slate from the hidden fixture. Actions were guest-generated; the native VM viewer showed the actual cards. See M16 for the separate question of which Space comes forward. |
-| S0-31 | 8 h soak of the R build: sleep and wake, light and dark, a display change, a screen share, full screen in and out, an app hung across sleep | R | B | Pending | Tahoe 26.6.2: superseded `a1dbd62` run archived after 57 samples; not a pass. Fresh run on `349d717` started 2026-12-02 04:49:37 UTC, PID 5410, due 12:49:37 UTC. On this process: full-screen entry/exit, light/dark with Finder previews, 1280×800 → 800×600 → 1280×800, and Safari's local monitor share (1,083 decoded frames). Early report: 0 re-attaches, 0 silent, 4 rebuilds, 19 shows, last hover 27 ms. Ending samples, preview and counters remain outstanding. This VM refused actual sleep by both power command and Apple menu in the earlier trial; genuine sleep/wake and a fixture stalled across that sleep still require physical hardware. |
+| S0-31 | 8 h soak of the R build: sleep and wake, light and dark, a display change, a screen share, full screen in and out, an app hung across sleep | R | B | Pending | The [Tahoe guest run](#tahoe-stability-run) on `349d717` had four long sampling gaps and no observed guest sleep/wake. The final candidate with the chooser fix (`9d7dfdf`) still needs an eight-hour session on physical Apple silicon, with the fixture stalled across genuine sleep. The superseded `a1dbd62` run ended after 57 samples and is not credited. |
+
+### Tahoe stability run
+
+On December 2, 2026, the Tahoe 26.6.2 (25G83) guest sampled `349d717` from **04:49:37 to 14:09:51 UTC**.
+All 109 readings matched PID 5410, its start time and its executable path. The installed executable’s SHA-256 at review
+matched the startup record: `89b15cc519955cd1e476a5ecec9d4113440135fd405b5e3d8662f88a0611e560`.
+Neither the user nor system DiagnosticReports folder had a new Snaptic crash or hang report.
+
+The last sample arrived 1 h 20 min after the eight-hour deadline (12:49:37 UTC). Four gaps exceeded 90 s:
+4,228, 8,020, 7,642 and 7,479 s. The host power log recorded sleep and dark wakes during each gap; the
+guest power log showed no system sleep or wake transition. The 9 h 20 min between first and last readings
+does not establish eight hours of continuously sampled operation.
+
+During the run, Finder previews worked in light and dark appearance, the guest entered and exited full screen,
+its resolution went from 1280×800 to 800×600 and back, and Safari’s local screen share decoded 1,083 frames.
+At 14:45 UTC, after sampling ended, the native VM viewer showed Finder’s **Applications** thumbnail.
+The report copied at 14:46 UTC, before toggling Dock Previews, still showed 0 re-attaches and 0 silent
+re-attaches. Observer rebuilds went from 4 to 13, shows from 19 to 27, and the last hover-to-show from
+27 to 36 ms. These are early and review-time readings; they do not identify when the rebuilds occurred.
 
 ## M1–M50
 
@@ -192,7 +212,7 @@ The [November measurements](STEP0-NOTES.md#block-3-on-macos-2721) covered the Do
 | M21 | 10 min idle with the module on: the display sleeps | B | V | Pending | Pending | | |
 | M22 | VoiceOver on: paused by default. With the switch on, the announcement plays and cards are readable; with the pointer parked over a document, VoiceOver moves into the panel and the panel stays | B | | Pending | N/A | `DockPauseRulesTests` | |
 | M23 | Engaged ⌘W, ⌘M, ⌘H, ⌘Q and Esc act on what's under the pointer. Over the header or a gap, ⌘W and ⌘Q do nothing and reach no app. No handled key reaches the frontmost app; bare letters, arrows and Return do. Hold ⌘Q over the last card for 2 s: only the previewed app quits | B | V | Pending | Pending | `DockKeyRulesTests` | |
-| M24 | The keys tap is disabled while not engaged and gone with the module off (`CGGetEventTapList`) | B | | Pending | N/A | | Supplemental Tahoe test, 26.6.2 (25G83), 2026-12-01: on `a1dbd62` the tap vanished after three ordinary panel exits. On `349d717`, enumeration showed six deliberate enable/disable cycles, and Escape still dismissed the panel. Check removal with the module off after the soak (toggling now would reset its observer counters). The required macOS 27 check is still open. |
+| M24 | The keys tap is disabled while not engaged and gone with the module off (`CGGetEventTapList`) | B | | Pending | N/A | | Supplemental Tahoe 26.6.2 (25G83), Dec 1–2, 2026: on `a1dbd62` the tap vanished after three panel exits. On `349d717`, Escape still worked after six cycles. After saving the final diagnostics, enumeration for PID 5410 showed the tap disabled with the pointer away and absent with Dock Previews off. After restoring the module, moving inside Finder’s card enabled the tap; leaving disabled it again. The required macOS 27 check remains open. |
 | M25 | Dock click actions: Hide, Minimize and restore-all; a normal Dock click is never lost | B | V | Pending | Pending | `DockClickRulesTests` | |
 | M26 | Revoke Accessibility with each tap enabled: no freeze over 30 s; the feature stops with its row | B | | Pending | N/A | `DockPageRulesTests` | Then grant it again without relaunching: click actions work at once, and keys at the next preview |
 | M27 | Settings page, Advanced, both Restore Defaults, Permissions rows | B | V | Pending | Pending | `DockControlsTests`, `DockPageRulesTests` | |
