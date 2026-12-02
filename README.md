@@ -194,7 +194,9 @@ On macOS 27, Snaptic asks macOS itself to hide icons and needs Accessibility. On
 
 ## Dock Previews
 
-Point at an app in the Dock, and its windows appear next to the Dock, including minimized and hidden ones. Click a window to bring it forward. Dock Previews is off until you turn it on, and works with the Dock at the bottom, left, or right, magnified or hidden automatically, on any display.
+Point at an app in the Dock to see its windows, including minimized and hidden ones. Click a window to bring it forward. Previews work with the Dock at the bottom, left, or right, magnified or hidden automatically, on any display.
+
+Dock Previews starts off, including when you upgrade from 0.4.0. To enable it, open **Settings › Dock Previews** in Snaptic and turn on **Use Dock Previews**.
 
 - **A card for every window**, with a thumbnail and its title. Minimized windows, full-screen windows, and windows on other Spaces are marked, and a hidden app says so in the preview’s header.
 - **Close, minimize, or quit from the preview.** Each card has Close, Minimize, and Enter Full Screen buttons on hover, a middle-click closes a window, and the card’s menu and the header can hide or quit the app.
