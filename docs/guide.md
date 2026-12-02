@@ -6,7 +6,7 @@ A free, open-source menu bar toolkit for macOS: a Windows-style **window switche
 
 **Website:** [snaptic.dev](https://snaptic.dev)
 
-Snaptic is MIT-licensed and written from scratch in Swift by revyl fitness technology, Inc. It isn’t affiliated with or derived from AltTab, BetterDisplay, MonitorControl, Lunar, Amphetamine, or Insomnia; it’s an independent take on the same ideas, with everything included and nothing behind a paywall. Hidden Icons follows the design of [Hidden Bar](https://github.com/dwarvesf/hidden) (MIT) in its own code, and isn’t affiliated with it either. Dock Previews follows ideas from [DockDoor](https://github.com/ejbills/DockDoor) (GPL-3.0) in its own code; it shares no code with it and isn’t affiliated with it. Third-party credits are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). What changed is in the release notes for [0.5.0](design/0.5/RELEASE-NOTES-0.5.0.md), [0.4.0](design/0.4/RELEASE-NOTES-0.4.0.md), [0.3.1](design/0.3.1/RELEASE-NOTES-0.3.1.md), and [0.3](design/0.3/RELEASE-NOTES-0.3.md).
+Snaptic is MIT-licensed and written from scratch in Swift by revyl fitness technology, Inc. It isn’t affiliated with or derived from AltTab, BetterDisplay, MonitorControl, Lunar, Amphetamine, or Insomnia; it’s an independent take on the same ideas, with everything included and nothing behind a paywall. Hidden Icons follows the design of [Hidden Bar](https://github.com/dwarvesf/hidden) (MIT) in its own code, and isn’t affiliated with it either. Dock Previews follows ideas from [DockDoor](https://github.com/ejbills/DockDoor) (GPL-3.0) in its own code; it shares no code with it and isn’t affiliated with it. Third-party credits are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). What changed is in the release notes for [0.5.1](design/0.5/RELEASE-NOTES-0.5.1.md), [0.4.0](design/0.4/RELEASE-NOTES-0.4.0.md), [0.3.1](design/0.3.1/RELEASE-NOTES-0.3.1.md), and [0.3](design/0.3/RELEASE-NOTES-0.3.md).
 
 - [Modules](#modules) · [Settings](#settings) · [Window Switcher](#window-switcher) · [Displays](#displays) · [Awake](#awake) · [Hidden Icons](#hidden-icons) · [Dock Previews](#dock-previews) · [Safety](#safety)
 - [Permissions](#permissions) · [Command line](#command-line) · [Hidden kill switches](#hidden-kill-switches) · [Install and build](#install-and-build) · [Updates](#updates)
@@ -1064,7 +1064,7 @@ Nothing Awake reads leaves your Mac, and none of it needs a permission.
 
 ## Upgrading and downgrading
 
-**0.4.0 → 0.5.0.** Snaptic updates itself, and no setting is lost. Dock Previews starts off: a “New: Dock Previews” card in General offers **Turn On Dock Previews** or **Not Now**.
+**0.4.0 → 0.5.1.** On a supported Mac, open Settings → About and choose **Check for Updates…**. Dock Previews starts off: a “New: Dock Previews” card in General offers **Turn On Dock Previews** or **Not Now**.
 
 - **Window Switcher:** minimized windows and windows on other Spaces get thumbnails too, where macOS allows it; otherwise they show the last one Snaptic saw, then the app icon. Thumbnails now stay in memory for up to 30 minutes, so the switcher opens with them and refreshes them in place. Its **Advanced…** sheet has the new Privacy footer and list help, and **Window thumbnails** says what turning it off does.
 - **Privacy:** **Protect private windows** and “Never show thumbnails for” now apply to Dock Previews too, and **Restore Defaults…** leaves them as they are (see [Private windows](#private-windows)).
