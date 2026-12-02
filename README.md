@@ -13,7 +13,7 @@ Switch between windows, not apps · Take charge of every display · Keep your Ma
 [![License: MIT](https://img.shields.io/badge/license-MIT-34c759)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/revylfitness/snaptic/total?color=8e8e93)](https://github.com/revylfitness/snaptic/releases)
 
-[**Download**](https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg) · [Website](https://snaptic.dev) · [Guide](docs/guide.md) · [What’s new in 0.5](docs/design/0.5/RELEASE-NOTES-0.5.0.md)
+[**Download**](https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg) · [Website](https://snaptic.dev) · [Guide](docs/guide.md) · [What’s new in 0.5](docs/design/0.5/RELEASE-NOTES-0.5.1.md)
 
 </div>
 
@@ -290,7 +290,7 @@ The **[Guide](docs/guide.md)** covers every setting, command, and safety rule. G
 - [Troubleshooting](docs/guide.md#troubleshooting) · [Known limitations](docs/guide.md#known-limitations) · [Not included](docs/guide.md#not-included)
 - [Updates](docs/guide.md#updates) · [Upgrading and downgrading](docs/guide.md#upgrading-and-downgrading) · [Hidden kill switches](docs/guide.md#hidden-kill-switches)
 - [How it works](docs/guide.md#how-it-works) · [Undocumented APIs](docs/guide.md#undocumented-apis) · [If a release key leaks](docs/guide.md#if-a-release-key-leaks)
-- Release notes: [0.5.0](docs/design/0.5/RELEASE-NOTES-0.5.0.md) · [0.4.0](docs/design/0.4/RELEASE-NOTES-0.4.0.md) · [0.3.1](docs/design/0.3.1/RELEASE-NOTES-0.3.1.md) · [0.3](docs/design/0.3/RELEASE-NOTES-0.3.md)
+- Release notes: [0.5.1](docs/design/0.5/RELEASE-NOTES-0.5.1.md) · [0.4.0](docs/design/0.4/RELEASE-NOTES-0.4.0.md) · [0.3.1](docs/design/0.3.1/RELEASE-NOTES-0.3.1.md) · [0.3](docs/design/0.3/RELEASE-NOTES-0.3.md)
 
 Found a bug? Copy the report from **Displays › Display Information** (or run `snaptic diagnostics`) and [open an issue](https://github.com/revylfitness/snaptic/issues). The report leaves out window titles, app names, and serial numbers.
 
