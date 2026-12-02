@@ -101,7 +101,7 @@ private struct GeneralPageContent: View {
         Section {
             ForEach(ModuleID.allCases, id: \.self) { id in
                 ModuleSwitchRow(id, title: host.module(id).title, isOn: shell.moduleEnabled(id),
-                                blocked: host.disabledByDefaults.contains(id), anchor: ControlID("general.page.modules"))
+                                blocked: host.disabledByDefaults.contains(id))
             }
         } header: {
             Text(L("Choose what Snaptic does"))
@@ -109,6 +109,7 @@ private struct GeneralPageContent: View {
             Text(L("Anything that’s off adds nothing to the menu bar and doesn’t run. Each one has its own page in the sidebar."))
                 .foregroundStyle(.secondary)
         }
+        .modifier(SettingsAnchor(ControlID("general.page.modules")))
     }
 
     /// Turn On Awake / Displays / Hidden Icons turn the module on; Show Awake doesn't. Each opens the module's page;

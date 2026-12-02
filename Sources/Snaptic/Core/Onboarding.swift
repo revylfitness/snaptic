@@ -245,10 +245,11 @@ private struct OnboardingView: View {
                         ModuleSwitchRow(id, title: host.module(id).title,
                                         isOn: Binding(get: { store.value.isEnabled(id) },
                                                       set: { on in if !blocked { host.setEnabled(on, id) } }),
-                                        blocked: blocked,
-                                        anchor: ControlID("onboarding.modules"))
+                                        blocked: blocked)
                     }
                 }
+                // The list has one search anchor. Giving every row its ID makes a grouped Form repeat the first row.
+                .modifier(SettingsAnchor(ControlID("onboarding.modules")))
             }
             .formStyle(.grouped)
             // 0.4 H5, 0.5 M29: five rows fit at the default text size; at the largest the form scrolls (this step only).
