@@ -105,6 +105,22 @@ final class KitArgsTests: XCTestCase {
 
     // MARK: Environment
 
+    func testTahoePrivacyRelaunchAllowsOnlyTheMeasuredAllocatorPair() {
+        let pair = ["MallocNanoZone": "1", "MallocSpaceEfficient": "1"]
+        XCTAssertEqual(KitArgs.deniedEnvironmentVariables(pair), [])
+        XCTAssertEqual(KitArgs.deniedEnvironmentVariables(pair.merging(["MallocStackLogging": "1",
+                                                                        "DYLD_LIBRARY_PATH": "/tmp"]) { $1 }),
+                       ["DYLD_LIBRARY_PATH", "MallocStackLogging"])
+        for name in pair.keys {
+            XCTAssertEqual(KitArgs.deniedEnvironmentVariables([name: "1"]), [name])
+            for value in ["0", "01", "YES", ""] {
+                var changed = pair
+                changed[name] = value
+                XCTAssertEqual(KitArgs.deniedEnvironmentVariables(changed), pair.keys.sorted())
+            }
+        }
+    }
+
     func testDeniedEnvironment() {
         let env = ["HOME": "/Users/a", "PATH": "/usr/bin", "DYLD_INSERT_LIBRARIES": "/tmp/x.dylib",
                    "MallocStackLogging": "1", "OBJC_DISABLE_INITIALIZE_FORK_SAFETY": "YES",

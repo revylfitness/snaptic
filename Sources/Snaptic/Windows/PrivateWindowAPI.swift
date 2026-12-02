@@ -610,7 +610,8 @@ enum PrivateWindowAPI {
             guard frontError == 0 else { return false }
             guard windowID != 0 else { return true }
 
-            var bytes = [UInt8](repeating: 0, count: 0xf8)
+            // WindowServer may copy a full 0x100 bytes even though the record declares 0xf8.
+            var bytes = [UInt8](repeating: 0, count: 0x100)
             bytes[0x04] = 0xf8
             bytes[0x3a] = 0x10
             bytes[0x3c] = UInt8(windowID & 0xff)
@@ -628,7 +629,7 @@ enum PrivateWindowAPI {
                 if postError == 0 { postError = error }
             }
             finish(post, WindowResults.raise(error: postError))
-            return true
+            return postError == 0
         }
     }
 

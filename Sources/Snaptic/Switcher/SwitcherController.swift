@@ -77,6 +77,17 @@ final class SwitcherController {
         case .keyDown:
             let code = Int(event.getIntegerValueField(.keyboardEventKeycode))
             let iso = KeyCode.isISO(event)
+            let primary: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl]
+            if !SystemHotkeyLedger.permitsKeyDown(
+                commandOnly: event.flags.intersection(primary) == .maskCommand, tab: code == KeyCode.tab,
+                aboveTab: KeyCode.matches(code, shortcutKey: KeyCode.backtick, iso: iso),
+                reverse: event.flags.contains(.maskShift), holds: HotkeyGuard.shared.holds
+            ) {
+                // This also applies while a sticky picker is open. Let the entire new press reach macOS.
+                swallowedKeys.remove(code)
+                if active != nil { dismiss() }
+                return false
+            }
             if let shortcut = active {
                 // The switch is decided and only waiting for the window list:
                 // let everything through except Esc and the shortcut key.

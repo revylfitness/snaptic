@@ -240,6 +240,30 @@ final class CrashGuardTests: XCTestCase {
 
     // MARK: ⌘⇥ ledger (X3-2)
 
+    func testKeyRoutingTracksActualHoldsNotConfiguredOrRecoverableIDs() {
+        let port = FakeHotkeyPort()
+        let ledger = SystemHotkeyLedger(port: port)
+        func permits(command: Bool = true, tab: Bool = true, reverse: Bool = false) -> Bool {
+            SystemHotkeyLedger.permitsKeyDown(commandOnly: command, tab: tab, aboveTab: !tab,
+                                               reverse: reverse, holds: port.held.contains)
+        }
+        port.failTakes = [2]
+        ledger.apply([1, 2, 6], takeBlocked: false)
+        XCTAssertTrue(permits())
+        XCTAssertFalse(permits(reverse: true))
+        XCTAssertTrue(permits(tab: false, reverse: true))
+        ledger.setSuspended(true, takeBlocked: false)
+        XCTAssertFalse(permits())
+        ledger.setSuspended(false, takeBlocked: true)
+        XCTAssertFalse(permits(), "a blocked resume still has recoverable IDs")
+        ledger.restore()
+        XCTAssertFalse(permits())
+        XCTAssertFalse(permits(tab: false))
+        XCTAssertTrue(permits(command: false), "Option-Tab needs no system takeover")
+        XCTAssertTrue(SystemHotkeyLedger.permitsKeyDown(commandOnly: true, tab: false, aboveTab: false,
+                                                        reverse: false, holds: port.held.contains))
+    }
+
     func testPendingGiveBackSurvivesTheNextApplyAndBlocksTheTake() {
         let port = FakeHotkeyPort()
         port.saved = [6]

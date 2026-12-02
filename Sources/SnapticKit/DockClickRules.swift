@@ -147,6 +147,11 @@ package enum DockClickRules {
 
 /// Three disables by macOS within 60 s turn a tap off until relaunch (§4.5, §4.11).
 package struct DockTapBreaker: Equatable, Sendable {
+    /// Explicit CGEventTapEnable(false) also posts a user-input disable, sometimes after the next enable.
+    /// Only count an unexpected loss of a wanted tap, or an actual timeout.
+    package static func unexpectedDisable(timeout: Bool, wanted: Bool, enabled: Bool) -> Bool {
+        timeout || (wanted && !enabled)
+    }
     package static let limit = 3
     package static let window = 60.0
 

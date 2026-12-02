@@ -102,6 +102,7 @@ final class HotkeyGuard: @unchecked Sendable {
     private var disabled = Set<Int32>()
     private var lastBeat = DispatchTime.now().uptimeNanoseconds
     private var tripped = false
+    private var givingBack = false
     private var timer: DispatchSourceTimer?
 
     /// The shortcuts Snaptic currently has switched off.
@@ -111,12 +112,21 @@ final class HotkeyGuard: @unchecked Sendable {
         lock.unlock()
     }
 
+    /// The ids actually taken, excluding the interval after the watchdog stepped in.
+    func holds(_ id: Int32) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !tripped && disabled.contains(id)
+    }
+
     /// Called from the main thread. Returns true if the guard had to step in
     /// since the last beat, so the caller can take the shortcuts back over.
     func beat() -> Bool {
         lock.lock()
         defer { lock.unlock() }
         lastBeat = DispatchTime.now().uptimeNanoseconds
+        // Reassert only after the background give-back finishes; otherwise it could undo the new take.
+        if givingBack { return false }
         let wasTripped = tripped
         tripped = false
         return wasTripped
@@ -135,9 +145,14 @@ final class HotkeyGuard: @unchecked Sendable {
         let stale = Double(DispatchTime.now().uptimeNanoseconds &- lastBeat) / 1_000_000_000 > 1.5
         let ids = disabled
         let trip = stale && !tripped && !ids.isEmpty
-        if trip { tripped = true }
+        if trip { tripped = true; givingBack = true }
         lock.unlock()
-        if trip { giveBack(ids) }
+        if trip {
+            giveBack(ids)
+            lock.lock()
+            givingBack = false
+            lock.unlock()
+        }
     }
 
     /// Gives every shortcut back right away, from any thread, under the give-back marker.

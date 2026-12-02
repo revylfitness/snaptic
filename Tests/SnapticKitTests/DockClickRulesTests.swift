@@ -150,6 +150,25 @@ final class DockClickRulesTests: XCTestCase {
 
     // MARK: Breaker
 
+    func testOwnedTapDisablesAndTheirLateNotificationsNeverSpendTheBreakerBudget() {
+        var breaker = DockTapBreaker()
+        func notice(timeout: Bool = false, wanted: Bool, enabled: Bool, at time: Double) {
+            if DockTapBreaker.unexpectedDisable(timeout: timeout, wanted: wanted, enabled: enabled) {
+                breaker.disabled(at: time)
+            }
+        }
+        for i in 0..<6 {
+            notice(wanted: false, enabled: false, at: Double(i))  // init, or leaving a card
+            notice(wanted: true, enabled: true, at: Double(i))    // callback arrived after re-entry
+        }
+        XCTAssertFalse(breaker.tripped)
+        notice(wanted: true, enabled: false, at: 7)               // macOS disabled an engaged tap
+        notice(timeout: true, wanted: true, enabled: false, at: 8)
+        XCTAssertFalse(breaker.tripped)
+        notice(timeout: true, wanted: true, enabled: false, at: 9)
+        XCTAssertTrue(breaker.tripped)
+    }
+
     func testBreakerTripsOnThreeDisablesIn60Seconds() {
         var b = DockTapBreaker()
         XCTAssertFalse(b.disabled(at: 0))

@@ -305,6 +305,7 @@ final class WindowManager {
     nonisolated static let totalBudget: Double = 1.2
 
     private var mru: [CGWindowID] = []
+    private var pendingRaise: Task<Void, Never>?
     private var nextSyntheticID = WindowItem.firstSyntheticID
     fileprivate var lastFocused: (id: CGWindowID, pid: pid_t, at: Date)?
 
@@ -324,6 +325,8 @@ final class WindowManager {
     /// Idempotent. Forgets the window order. `WindowServices` calls it on the last `.recency` release, after
     /// `FocusTracker` has stopped (every AX observer is removed).
     func stop() {
+        pendingRaise?.cancel()
+        pendingRaise = nil
         guard isStarted else { return }
         isStarted = false
         mru = []
@@ -849,6 +852,8 @@ final class WindowManager {
     // MARK: Actions
 
     func focus(_ item: WindowItem) {
+        pendingRaise?.cancel()
+        pendingRaise = nil
         guard let app = NSRunningApplication(processIdentifier: item.pid) else { return }
         if app.isHidden { app.unhide() }
         lastFocused = (item.id, item.pid, Date())
@@ -859,7 +864,8 @@ final class WindowManager {
         }
 
         let windowID = item.hasRealWindowID ? item.id : 0
-        if !PrivateWindowAPI.bringToFront(pid: item.pid, windowID: windowID) { app.activate() }
+        let targeted = PrivateWindowAPI.bringToFront(pid: item.pid, windowID: windowID)
+        if !targeted { app.activate() }
 
         if let element = item.axElement {
             // Accessibility calls go to the target app and can be slow; keep
@@ -871,12 +877,12 @@ final class WindowManager {
                 AX.setBool(ref.element, kAXMainAttribute, true)
                 AX.perform(ref.element, kAXRaiseAction)
             }
-        } else {
-            // A window on another Space: macOS switches Spaces for the app,
-            // then raise the exact window once it's reachable via AX.
+        } else if targeted, item.hasRealWindowID {
+            // The key event makes this the app's focused window. On Tahoe AXRaise then switches Spaces.
+            // A failed/disabled private raise keeps the normal activation-only fallback.
             let id = item.id, pid = item.pid
-            Task.detached(priority: .userInitiated) {
-                try? await Task.sleep(for: .milliseconds(400))
+            pendingRaise = Task.detached(priority: .userInitiated) {
+                do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
                 WindowManager.raise(windowID: id, pid: pid)
             }
         }
@@ -896,15 +902,15 @@ final class WindowManager {
     }
 
     nonisolated private static func raise(windowID: CGWindowID, pid: pid_t) {
+        guard !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, WindowServices.axTimeout)
-        for window in AX.elements(app, kAXWindowsAttribute).prefix(maxWindowsPerApp)
-        where PrivateWindowAPI.windowID(of: window) == windowID {
-            AXUIElementSetMessagingTimeout(window, WindowServices.axTimeout)
-            AX.setBool(window, kAXMainAttribute, true)
-            AX.perform(window, kAXRaiseAction)
-            return
-        }
+        guard let window = WindowCatalogRules.focusTarget(
+            windowID, focused: AX.element(app, kAXFocusedWindowAttribute), main: AX.element(app, kAXMainWindowAttribute),
+            listed: Array(AX.elements(app, kAXWindowsAttribute).prefix(maxWindowsPerApp)), windowID: PrivateWindowAPI.windowID(of:)
+        ), !Task.isCancelled, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+        AXUIElementSetMessagingTimeout(window, WindowServices.axTimeout)
+        AX.perform(window, kAXRaiseAction)
     }
 
     func close(_ item: WindowItem) {

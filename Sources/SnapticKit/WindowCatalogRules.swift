@@ -327,6 +327,16 @@ package struct CaptureGate: Equatable, Sendable {
 }
 
 package enum WindowCatalogRules {
+    /// A keyed window on another Space can be the focused/main window before it appears in the app's window list.
+    /// Never substitute a different window of the same app (or match on a possibly private or ambiguous title).
+    package static func focusTarget<Element>(_ id: UInt32, focused: @autoclosure () -> Element?,
+                                             main: @autoclosure () -> Element?, listed: @autoclosure () -> [Element],
+                                             windowID: (Element) -> UInt32?) -> Element? {
+        if let element = focused(), windowID(element) == id { return element }
+        if let element = main(), windowID(element) == id { return element }
+        return listed().first { windowID($0) == id }
+    }
+
     /// A thumbnail is fresh for this long (§4.9).
     package static let freshSeconds: Double = 30
 

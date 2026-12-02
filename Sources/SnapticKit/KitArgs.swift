@@ -136,8 +136,11 @@ package enum KitArgs {
 
     /// Names of refused environment variables, sorted (empty when the environment is fine).
     package static func deniedEnvironmentVariables(_ environment: [String: String]) -> [String] {
-        environment.keys.filter { name in
-            deniedEnvironmentNames.contains(name) || deniedEnvironmentPrefixes.contains { name.hasPrefix($0) }
+        // Tahoe's Privacy & Security “Quit & Reopen” supplies these two allocator settings together.
+        let privacyRelaunchPair = environment["MallocNanoZone"] == "1" && environment["MallocSpaceEfficient"] == "1"
+        return environment.keys.filter { name in
+            if privacyRelaunchPair, name == "MallocNanoZone" || name == "MallocSpaceEfficient" { return false }
+            return deniedEnvironmentNames.contains(name) || deniedEnvironmentPrefixes.contains { name.hasPrefix($0) }
         }.sorted()
     }
 

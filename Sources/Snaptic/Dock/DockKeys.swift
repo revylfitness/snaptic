@@ -210,7 +210,8 @@ final class DockTapHandlers {
 final class DockEventTap {
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
-    private var box: Unmanaged<CallbackTarget<DockTapHandlers>>?
+    private var box: Unmanaged<CallbackTarget<DockEventTap>>?
+    private var wanted = false
     private let handlers: DockTapHandlers
 
     /// Nil without Accessibility trust, or when macOS refuses the tap.
@@ -221,18 +222,21 @@ final class DockEventTap {
         let callback: CGEventTapCallBack = { _, type, event, refcon in
             guard let refcon else { return Unmanaged.passUnretained(event) }
             // The tap's run loop source lives on the main run loop.
-            let box = Unmanaged<CallbackTarget<DockTapHandlers>>.fromOpaque(refcon).takeUnretainedValue()
+            let box = Unmanaged<CallbackTarget<DockEventTap>>.fromOpaque(refcon).takeUnretainedValue()
             let swallow: Bool = MainActor.assumeIsolated {
-                guard let handlers = box.target else { return false }
+                guard let owner = box.target else { return false }
                 if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                    handlers.onDisabled?()
+                    if DockTapBreaker.unexpectedDisable(timeout: type == .tapDisabledByTimeout,
+                                                        wanted: owner.wanted, enabled: owner.isEnabled) {
+                        owner.handlers.onDisabled?()
+                    }
                     return false
                 }
-                return handlers.handler?(type, event) ?? false
+                return owner.handlers.handler?(type, event) ?? false
             }
             return swallow ? nil : Unmanaged.passUnretained(event)
         }
-        let retained = Unmanaged.passRetained(CallbackTarget(handlers))
+        let retained = Unmanaged.passRetained(CallbackTarget(self))
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap,
                                           place: listenOnly ? .tailAppendEventTap : .headInsertEventTap,
                                           options: listenOnly ? .listenOnly : .defaultTap,
@@ -257,6 +261,7 @@ final class DockEventTap {
     }
 
     func setEnabled(_ on: Bool) {
+        wanted = on
         guard let tap, CGEvent.tapIsEnabled(tap: tap) != on else { return }
         CGEvent.tapEnable(tap: tap, enable: on)
     }

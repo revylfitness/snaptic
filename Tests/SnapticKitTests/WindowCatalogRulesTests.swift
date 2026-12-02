@@ -52,6 +52,19 @@ private func kept(_ windows: [CatalogWindow], _ filter: CatalogFilter) -> [UInt3
 private let everything = CatalogFilter(otherSpaces: true, minimizedAndHidden: true, windowless: true)
 
 final class WindowCatalogRulesTests: XCTestCase {
+    func testFocusCanResolveAnExactWindowAbsentFromTheCurrentSpaceList() {
+        let ids = ["local": UInt32(369), "remote": 370]
+        var lists = 0
+        func listed() -> [String] { lists += 1; return ["local"] }
+        func target(_ id: UInt32, focused: String?, main: String?) -> String? {
+            WindowCatalogRules.focusTarget(id, focused: focused, main: main, listed: listed(), windowID: { ids[$0] })
+        }
+        XCTAssertEqual(target(370, focused: "remote", main: "local"), "remote")
+        XCTAssertEqual(target(370, focused: "local", main: "remote"), "remote")
+        XCTAssertEqual(lists, 0)
+        XCTAssertNil(target(370, focused: "local", main: nil), "never raise a different window of the same app")
+        XCTAssertEqual(target(369, focused: nil, main: nil), "local")
+    }
     func testOnlyKnownCurrentSpacesExcludeAnOrderedOutWindow() {
         // Two visible displays, a window pinned across desktops, and a failed membership read.
         let samples: [UInt32: Set<UInt64>] = [11: [1], 12: [4], 13: [1, 2, 4]]

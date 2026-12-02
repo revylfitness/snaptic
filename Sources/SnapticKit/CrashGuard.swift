@@ -202,6 +202,15 @@ package final class SystemHotkeyLedger {
     package static let commandKeyAboveTab: Int32 = 6
     package static let managed: Set<Int32> = [commandTab, commandShiftTab, commandKeyAboveTab]
 
+    /// The event tap must give a system shortcut the same owner as the take/give-back path.
+    /// Other bindings (including Option-Tab) never need a take.
+    package static func permitsKeyDown(commandOnly: Bool, tab: Bool, aboveTab: Bool, reverse: Bool,
+                                       holds: (Int32) -> Bool) -> Bool {
+        guard commandOnly else { return true }
+        if tab { return holds(reverse ? commandShiftTab : commandTab) }
+        return !aboveTab || holds(commandKeyAboveTab)
+    }
+
     package enum LaunchResult: Equatable, Sendable {
         case nothing
         /// The saved and pending lists were given back and both keys removed.
@@ -307,7 +316,10 @@ package final class SystemHotkeyLedger {
 
     /// Takes the ids back after the hang guard released them.
     package func reassert(takeBlocked: Bool) {
-        guard !suspended, !takeBlocked, !giveBackDisabled, !owned.isEmpty else { return }
+        guard !suspended, !takeBlocked, !giveBackDisabled, !owned.isEmpty else {
+            port.guardHolds([])
+            return
+        }
         for id in owned.sorted() where !port.take(id) { owned.remove(id) }
         port.guardHolds(owned)
     }
