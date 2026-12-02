@@ -29,6 +29,8 @@
 
 ## Changed
 
+- On macOS Tahoe, choosing **Quit & Reopen** after granting Screen Recording now reopens Snaptic successfully.
+- Setup and General settings show each module with its own switch. Previously, the module chooser could repeat the Window Switcher row.
 - **Settings has nine pages:** Dock Previews sits between Hidden Icons and Permissions. The Menu Bar and Permissions pages have Dock Previews rows.
 - **The Snaptic menu** can show five tabs; ⌘1–⌘5 choose one while it’s open, and VoiceOver, Switch Control, and Full Keyboard Access users also get **Show Dock Previews Tab**.
 - **Restore Defaults…** on the Window Switcher and Dock Previews pages leaves **Protect private windows** and “Never show thumbnails for” as they are, since both modules use them.
@@ -56,7 +58,7 @@
 
 ## Hardware checks pending
 
-Dock Previews was built and unit-tested on macOS 27.2. These checks (the manual checks in the [0.5 plan](https://github.com/revylfitness/snaptic/blob/main/docs/design/0.5/PLAN.md)) still need a hardware session:
+On Apple silicon with macOS Tahoe 26.6.2, testing covered Command-Tab takeover and return to macOS, and selecting minimized, hidden, other-desktop and full-screen windows. The [release checklist](https://github.com/revylfitness/snaptic/blob/main/docs/design/0.5/MANUAL-CHECKS.md) tracks the remaining checks, including:
 
 - The Dock at the bottom, left, and right, hidden automatically and magnified, on several displays; Stage Manager.
 - Sleep, wake, locking, and Dock restarts.
