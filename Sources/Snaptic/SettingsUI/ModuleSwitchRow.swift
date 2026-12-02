@@ -9,14 +9,12 @@ struct ModuleSwitchRow: View {
     let title: String
     let isOn: Binding<Bool>
     let blocked: Bool
-    let anchor: ControlID?
 
-    init(_ id: ModuleID, title: String, isOn: Binding<Bool>, blocked: Bool, anchor: ControlID? = nil) {
+    init(_ id: ModuleID, title: String, isOn: Binding<Bool>, blocked: Bool) {
         self.id = id
         self.title = title
         self.isOn = isOn
         self.blocked = blocked
-        self.anchor = anchor
     }
 
     /// One line on what each module does (user words, PLAN 0.3 §4.7, design m11).
@@ -26,6 +24,7 @@ struct ModuleSwitchRow: View {
         case .displays: return L("Brightness, resolution, and arrangement for every display.")
         case .awake: return L("Keep your Mac awake for a while. Its icon appears while your Mac is being kept awake.")
         case .hiddenIcons: return L("Hide the menu bar icons you don’t need behind an arrow.")
+        case .dockPreviews: return L("See an app’s windows when you point at it in the Dock.")
         }
     }
 
@@ -54,6 +53,5 @@ struct ModuleSwitchRow: View {
                 .accessibilityHint(blocked ? DefaultsLock.text : Self.summary(id))
         }
         .padding(.vertical, 2)
-        .modifier(OptionalSettingsAnchor(anchor))
     }
 }

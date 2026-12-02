@@ -51,7 +51,7 @@ package enum IconsShimContract {
     /// The H8 line.
     package static func launchLine(_ state: IconsShimState) -> String { "selftest-launch: icons shim " + state.rawValue }
 
-    /// `SNAPTIC_SELFTEST_EXPECT_ICONS_SHIM`: CI (macOS 15) sets `unavailable`; a 27.2 run may set `available`.
+    /// `SNAPTIC_SELFTEST_EXPECT_ICONS_SHIM`: CI (macOS 26) sets `unavailable`; a 27.2 run may set `available`.
     package static let expectVariable = "SNAPTIC_SELFTEST_EXPECT_ICONS_SHIM"
 
     /// H8's verdict. It fails on poisoned, on an encoding mismatch while the classes are present, on an expectation

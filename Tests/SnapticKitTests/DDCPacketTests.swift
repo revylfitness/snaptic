@@ -39,7 +39,8 @@ final class DDCPacketTests: XCTestCase {
 
     func testAlternateDataAddressChangesSeed() {
         let lg = DDCPacket.encode(.setVCP(0xF4, 0x0090), framing: .field, dataAddress: 0x50)
-        XCTAssertEqual(lg.last, 0x6E ^ 0x50 ^ 0x84 ^ 0x03 ^ 0xF4 ^ 0x00 ^ 0x90)
+        // XOR the destination (0x6E), alternate source (0x50) and five payload bytes: 0xDD.
+        XCTAssertEqual(lg, [0x84, 0x03, 0xF4, 0x00, 0x90, 0xDD])
     }
 
     func testFixedLengths() {

@@ -54,7 +54,7 @@ targets += [
 
 let package = Package(
     name: "Snaptic",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("26.0")],
     dependencies: dependencies,
     targets: targets
 )

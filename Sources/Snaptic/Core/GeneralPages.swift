@@ -101,7 +101,7 @@ private struct GeneralPageContent: View {
         Section {
             ForEach(ModuleID.allCases, id: \.self) { id in
                 ModuleSwitchRow(id, title: host.module(id).title, isOn: shell.moduleEnabled(id),
-                                blocked: host.disabledByDefaults.contains(id), anchor: ControlID("general.page.modules"))
+                                blocked: host.disabledByDefaults.contains(id))
             }
         } header: {
             Text(L("Choose what Snaptic does"))
@@ -109,6 +109,7 @@ private struct GeneralPageContent: View {
             Text(L("Anything that’s off adds nothing to the menu bar and doesn’t run. Each one has its own page in the sidebar."))
                 .foregroundStyle(.secondary)
         }
+        .modifier(SettingsAnchor(ControlID("general.page.modules")))
     }
 
     /// Turn On Awake / Displays / Hidden Icons turn the module on; Show Awake doesn't. Each opens the module's page;
@@ -252,6 +253,7 @@ private struct NewModuleCardView: View {
         case .awake: return L("New: Awake")
         case .awakeMigrated: return L("Your display sleep setting moved to Awake.")
         case .hiddenIcons: return L("New: Hidden Icons")
+        case .dockPreviews: return L("New: Dock Previews")
         }
     }
 
@@ -261,6 +263,7 @@ private struct NewModuleCardView: View {
         case .awake: return L("Keep your Mac awake for a while, or whenever you choose.")
         case .awakeMigrated: return L("Awake now keeps your Mac awake while the displays you chose are connected.")
         case .hiddenIcons: return L("Hide the menu bar icons you don’t need behind an arrow, and open them from the Snaptic menu.")
+        case .dockPreviews: return L("See an app’s windows when you point at it in the Dock, and click one to bring it forward.")
         }
     }
 
@@ -270,6 +273,7 @@ private struct NewModuleCardView: View {
         case .awake: return L("Turn On Awake")
         case .awakeMigrated: return L("Show Awake")
         case .hiddenIcons: return L("Turn On Hidden Icons")
+        case .dockPreviews: return L("Turn On Dock Previews")
         }
     }
 

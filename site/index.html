@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Snaptic</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Snaptic is a free, open-source window switcher, set of display utilities, keep-awake tool, and menu bar icon hider for Mac. Turn on only what you want.">
+<meta name="description" content="Snaptic is a free, open-source window switcher, set of display utilities, keep-awake tool, menu bar icon hider, and Dock previews for Mac. Turn on only what you want.">
 <meta property="og:title" content="Snaptic">
-<meta property="og:description" content="Every window. Every display. Awake on demand. A free, open-source window switcher, display toolkit, keep-awake tool, and menu bar icon hider for Mac.">
+<meta property="og:description" content="Every window. Every display. Awake on demand. A free, open-source window switcher, display toolkit, keep-awake tool, menu bar icon hider, and Dock previews for Mac.">
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -653,7 +653,7 @@ footer .links a:hover { color: var(--ink); }
   <section class="block stagger" id="icons">
     <div class="wrap">
       <h2 class="huge"><span>Fewer</span><span>icons.</span></h2>
-      <p>Hidden Icons tucks the menu bar icons you don’t need behind an arrow. It’s off until you turn it on. On macOS 27 it needs Accessibility; on macOS 14–26, hiding needs no permission.</p>
+      <p>Hidden Icons tucks the menu bar icons you don’t need behind an arrow. It’s off until you turn it on. On macOS 27 it needs Accessibility; on macOS 26, hiding needs no permission.</p>
 
       <div class="bento">
         <div class="card span-4">
@@ -699,7 +699,7 @@ footer .links a:hover { color: var(--ink); }
     <div class="wrap">
       <h2 class="huge"><span style="display:block">Settings that</span><span class="gray" style="display:block">explain themselves.</span></h2>
       <div class="keytable">
-        <div><span class="k"><span class="key wide-key">8</span></span><span><strong>Eight pages.</strong> General, Menu Bar, one page per module, Permissions, and About.</span></div>
+        <div><span class="k"><span class="key wide-key">9</span></span><span><strong>Nine pages.</strong> General, Menu Bar, one page per module, Permissions, and About.</span></div>
         <div><span class="k"><span class="key wide-key">Search</span></span><span><strong>Find anything.</strong> Search by name, even for settings in Advanced sheets.</span></div>
         <div><span class="k"><span class="key">?</span></span><span><strong>Every option explained.</strong> Each one says what it does, and (?) opens its section of the guide.</span></div>
         <div><span class="k"><span class="key wide-key">Menu</span></span><span><strong>Live menus.</strong> Sliders, values, and countdowns update while a menu is open. Each module picks its own place in the menu bar, and the shared menu gives each one a tab.</span></div>
@@ -725,17 +725,17 @@ footer .links a:hover { color: var(--ink); }
       <h2 class="huge"><span style="display:block">Use only</span><span class="gray" style="display:block">what you want.</span></h2>
       <p class="lede">Turn each tool on or off, then each feature inside it. Anything that’s off costs nothing: no background work, no helpers, and no permission prompts.</p>
       <div class="bento">
-        <div class="card span-3">
+        <div class="card span-2">
           <div class="art"><span class="switch" aria-hidden="true"></span></div>
           <h3>Window Switcher.</h3>
           <p>Every window, one keystroke away.</p>
         </div>
-        <div class="card span-3">
+        <div class="card span-2">
           <div class="art"><span class="switch" aria-hidden="true"></span></div>
           <h3>Displays.</h3>
           <p>Brightness, resolution, color, and more.</p>
         </div>
-        <div class="card span-3">
+        <div class="card span-2">
           <div class="art"><span class="switch" aria-hidden="true"></span></div>
           <h3>Awake.</h3>
           <p>Keeps your Mac awake when you choose.</p>
@@ -745,6 +745,11 @@ footer .links a:hover { color: var(--ink); }
           <h3>Hidden Icons.</h3>
           <p>Tucks menu bar icons behind an arrow. Off until you turn it on.</p>
         </div>
+        <div class="card span-3">
+          <div class="art"><span class="switch off" aria-hidden="true"></span></div>
+          <h3>Dock Previews.</h3>
+          <p>Shows an app’s windows when you point at it in the Dock. Off until you turn it on.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -752,17 +757,18 @@ footer .links a:hover { color: var(--ink); }
   <section class="block" id="get">
     <div class="wrap">
       <h2 class="huge"><span style="display:block">Get Snaptic.</span><span class="gray" style="display:block">It’s free.</span></h2>
-      <p class="lede" style="margin-top:32px">For any Mac running macOS Sonoma or later.</p>
+      <p class="lede" style="margin-top:32px">Snaptic 0.5 requires a Mac with Apple silicon running macOS Tahoe 26.0 or later.</p>
 
       <div class="download">
         <div>
           <h3>Download Snaptic.</h3>
-          <p>The latest version, for Apple silicon and Intel. Open it and drag Snaptic to Applications.</p>
-          <p>Signed by its developer and notarized by Apple, and it keeps itself up to date if you allow it. On 0.3.1 or earlier? Download it one last time; after that, updates come to you.</p>
+          <p>Open the disk image and drag Snaptic to Applications.</p>
+          <p>Signed by its developer and notarized by Apple, and it keeps itself up to date if you allow it. On 0.3.1 or earlier? Download the version for your Mac once to get updates.</p>
+          <p>Intel Mac, or still on macOS Sonoma or Sequoia? <a href="https://github.com/revylfitness/snaptic/releases/tag/v0.4.0">Download Snaptic 0.4.0</a> for macOS 14 or later.</p>
         </div>
         <a class="btn big" href="https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download for Mac
+          Download for Apple silicon
         </a>
       </div>
 
@@ -771,7 +777,7 @@ footer .links a:hover { color: var(--ink); }
       <ol class="get-steps">
         <li>
           <h3>Install the tools.</h3>
-          <p>Apple’s free command line tools. Skip this if you have Xcode.</p>
+          <p>Install Apple’s Command Line Tools for Xcode 26 or later. Skip this if you have Xcode 26 or later.</p>
           <div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>xcode-select --install</code></pre></div>
         </li>
         <li>
@@ -783,7 +789,7 @@ INSTALL=1 ./scripts/build-app.sh</code></pre></div>
         </li>
         <li>
           <h3>Say yes.</h3>
-          <p>Snaptic asks only for what your features need: Accessibility for the switcher and media keys, and Screen Recording for thumbnails and Picture in Picture. Awake needs no permission unless you turn on its pointer movement, and Hidden Icons needs Accessibility only on macOS 27 or for its list of hidden icons.</p>
+          <p>Snaptic asks only for what your features need: Accessibility for the switcher, media keys, and Dock Previews, and Screen Recording for thumbnails and Picture in Picture. Awake needs no permission unless you turn on its pointer movement, and Hidden Icons needs Accessibility only on macOS 27 or for its list of hidden icons.</p>
           <div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>open /Applications/Snaptic.app</code></pre></div>
         </li>
       </ol>
@@ -794,9 +800,9 @@ INSTALL=1 ./scripts/build-app.sh</code></pre></div>
 <footer>
   <div class="wrap">
     <p class="made">Made with &lt;/3 by revyl fitness technology, Inc.</p>
-    <p>Snaptic is free, open-source software under the MIT license. It asks for Accessibility access for the window switcher, media keys, Awake’s optional pointer movement, and Hidden Icons on macOS 27 or its list of hidden icons, and Screen Recording access for thumbnails and Picture in Picture, only when those features are on. It connects only to GitHub to check for updates, and only if you allow it. No analytics.</p>
+    <p>Snaptic is free, open-source software under the MIT license. It asks for Accessibility access for the window switcher, media keys, Awake’s optional pointer movement, Hidden Icons on macOS 27 or its list of hidden icons, and Dock Previews, and Screen Recording access for thumbnails and Picture in Picture, only when those features are on. It connects only to GitHub to check for updates, and only if you allow it. No analytics.</p>
     <p>Snaptic is an independent project, not affiliated with or endorsed by Apple Inc. Mac and macOS are trademarks of Apple Inc. App names and window contents in the demo are fictional.</p>
-    <p>Snaptic isn’t affiliated with BetterDisplay, MonitorControl, Lunar, Amphetamine, Insomnia, Hidden Bar, Bartender, Ice, or Thaw. Hidden Icons follows Hidden Bar’s design in Snaptic’s own code.</p>
+    <p>Snaptic isn’t affiliated with BetterDisplay, MonitorControl, Lunar, Amphetamine, Insomnia, Hidden Bar, Bartender, Ice, Thaw, DockDoor, or HyperDock. Hidden Icons follows Hidden Bar’s design, and Dock Previews follows DockDoor’s, in Snaptic’s own code.</p>
     <div class="links">
       <a href="https://github.com/revylfitness/snaptic">Source code</a>
       <a href="https://github.com/revylfitness/snaptic/blob/main/docs/guide.md">Guide</a>

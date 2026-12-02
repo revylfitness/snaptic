@@ -211,37 +211,44 @@ final class LidWatchdogShellTests: XCTestCase {
         ]
     }
 
-    /// Every scenario runs at once (each in its own directory), so the whole table takes a few seconds per shell.
+    /// Keep the stub processes from competing for the watchdog's real five-second startup allowance.
     func testEveryExitRestores() throws {
+        let all = scenarios
         for shell in shells {
-            var running: [(scenario: Scenario, env: StubEnv, process: Process)] = []
-            for s in scenarios {
-                let e = try env(shell)
-                s.setup(e)
-                let p = try e.runScript(mode: "run")
-                running.append((s, e, p))
+            for start in stride(from: 0, to: all.count, by: 6) {
+                try checkExits(all[start..<min(start + 6, all.count)], shell: shell)
             }
-            for r in running where r.scenario.sets {
-                XCTAssertTrue(r.env.waitFor("pref", "1") || r.env.sets.first?.value == "1", "\(shell) – \(r.scenario.name): sets")
+        }
+    }
+
+    private func checkExits(_ group: ArraySlice<Scenario>, shell: StubEnv.Shell) throws {
+        var running: [(scenario: Scenario, env: StubEnv, process: Process)] = []
+        for s in group {
+            let e = try env(shell)
+            s.setup(e)
+            let p = try e.runScript(mode: "run")
+            running.append((s, e, p))
+        }
+        for r in running where r.scenario.sets {
+            XCTAssertTrue(r.env.waitFor("pref", "1") || r.env.sets.first?.value == "1", "\(shell) – \(r.scenario.name): sets")
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        for r in running { r.scenario.act(r.env, r.process) }
+        for r in running {
+            let label = "\(shell) – \(r.scenario.name)"
+            // By pid, not `Process.isRunning`: on Linux Foundation sees an exit through a descriptor the children
+            // inherit, and a hanging stub (the "beacon check hangs" scenario) keeps it open after the watchdog exits.
+            XCTAssertTrue(r.env.waitGone(r.process.processIdentifier, seconds: 20), "\(label): exits")
+            let sets = r.env.sets.map(\.value)
+            if r.scenario.sets {
+                XCTAssertEqual(sets.first, "1", "\(label): \(sets)")
+                XCTAssertEqual(sets.last == "0", r.scenario.restores, "\(label): restores \(sets)")
+                if r.scenario.restores { XCTAssertEqual(r.env.read("pref"), "0", label) }
+            } else {
+                XCTAssertEqual(sets, [], label)
             }
-            Thread.sleep(forTimeInterval: 0.5)
-            for r in running { r.scenario.act(r.env, r.process) }
-            for r in running {
-                let label = "\(shell) – \(r.scenario.name)"
-                // By pid, not `Process.isRunning`: on Linux Foundation sees an exit through a descriptor the children
-                // inherit, and a hanging stub (the "beacon check hangs" scenario) keeps it open after the watchdog exits.
-                XCTAssertTrue(r.env.waitGone(r.process.processIdentifier, seconds: 20), "\(label): exits")
-                let sets = r.env.sets.map(\.value)
-                if r.scenario.sets {
-                    XCTAssertEqual(sets.first, "1", "\(label): \(sets)")
-                    XCTAssertEqual(sets.last == "0", r.scenario.restores, "\(label): restores \(sets)")
-                    if r.scenario.restores { XCTAssertEqual(r.env.read("pref"), "0", label) }
-                } else {
-                    XCTAssertEqual(sets, [], label)
-                }
-                XCTAssertEqual(r.env.log.contains("pmset sleepnow"), r.scenario.sleepnow, "\(label): sleepnow")
-                r.env.cleanup()
-            }
+            XCTAssertEqual(r.env.log.contains("pmset sleepnow"), r.scenario.sleepnow, "\(label): sleepnow")
+            r.env.cleanup()
         }
     }
 
@@ -282,7 +289,13 @@ final class LidWatchdogShellTests: XCTestCase {
             e.ctl("batt", Self.discharging21)
             let p = try e.runScript(mode: "run")
             XCTAssertTrue(e.waitFor("pref", "1"), "\(shell)")
-            Thread.sleep(forTimeInterval: 2)
+            // A tick also runs the shell utilities. Observe three requested 0.2 s sleeps, independently
+            // of how long the scheduler takes to run those utilities on a busy Mac.
+            let deadline = ProcessInfo.processInfo.systemUptime + 10
+            while e.log.filter({ $0 == "sleep 0.2" }).count < 3, p.isRunning,
+                  ProcessInfo.processInfo.systemUptime < deadline {
+                Thread.sleep(forTimeInterval: 0.05)
+            }
             XCTAssertTrue(p.isRunning, "\(shell): still running")
             XCTAssertGreaterThanOrEqual(e.log.filter { $0 == "sleep 0.2" }.count, 3, "\(shell): the 0.2 s period")
             XCTAssertEqual(e.sets.map(\.value), ["1"], "\(shell)")
