@@ -42,8 +42,9 @@ package enum KitBackup {
     /// 0.5 H10: Dock Previews' settings (`DockConfig`, every field). The privacy fields it shares with the switcher stay
     /// in the `switcher` section (§4.10).
     package static let dockSection = "dock"
+    package static let clockSection = "clock"
     package static let sections = [switcherSection, modulesSection, displaysSection, awakeSection, iconsSection,
-                                   dockSection]
+                                   dockSection, clockSection]
 
     /// Sections whose backups are an allowlist (0.3 §3.6): only these paths (below the section, "*" = any one key)
     /// are written or read; everything else in the section (history, runtime state, salts, a newer Snaptic's fields)
@@ -63,6 +64,7 @@ package enum KitBackup {
             ["shortcuts"],
         ],
         iconsSection: IconsConfig.exportedKeys.map { [$0] },
+        clockSection: ClockConfig.exportedKeys.map { [$0] },
         dockSection: DockConfig.exportedKeys.map { [$0] },
     ]
 

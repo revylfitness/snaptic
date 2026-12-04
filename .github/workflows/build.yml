@@ -171,6 +171,10 @@ jobs:
             --require-hashes -r "$RUNNER_TEMP/lint-requirements.txt"
           PATH="$VENV/bin:$PATH" ./scripts/lint.sh --strict 2>&1 | tee lint.log
 
+      - name: Compile Clock widget on pull requests
+        if: github.event_name == 'pull_request'
+        run: ./scripts/build-widget.sh
+
       - name: Build (debug, with tests)
         run: |
           set -o pipefail
@@ -428,14 +432,39 @@ jobs:
             exit 1
           fi
           [ "$(ls "$APP/Contents/Frameworks")" = "Sparkle.framework" ] || { echo "Unexpected frameworks." >&2; exit 1; }
-          # Exactly four Mach-O files get the Developer ID signature: Snaptic, Sparkle, Autoupdate and Updater.
-          MACHO=0
-          while IFS= read -r -d '' file; do
-            case "$(head -c 4 "$file" | od -An -tx1 | tr -d ' \n')" in
-              cafebabe|bebafeca|cafebabf|bfbafeca|feedface|cefaedfe|feedfacf|cffaedfe) MACHO=$((MACHO + 1)) ;;
-            esac
-          done < <(find "$APP" -type f -print0)
-          [ "$MACHO" = "4" ] || { echo "Expected 4 Mach-O files, found $MACHO." >&2; exit 1; }
+          # Only these five Mach-O paths may be signed. Pin paths as well as count.
+          EXT="$APP/Contents/PlugIns/ClockWidget.appex"
+          python3 - "$APP" <<'PY'
+          import json, pathlib, plistlib, sys
+          app = pathlib.Path(sys.argv[1])
+          ext = app / "Contents/PlugIns/ClockWidget.appex"
+          expected = {"Contents/MacOS/Snaptic", "Contents/PlugIns/ClockWidget.appex/Contents/MacOS/ClockWidget"}
+          expected.update("Contents/Frameworks/Sparkle.framework/Versions/B/"+p for p in
+                          ("Sparkle","Autoupdate","Updater.app/Contents/MacOS/Updater"))
+          magic = {bytes.fromhex(s) for s in "cafebabe bebafeca cafebabf bfbafeca feedface cefaedfe feedfacf cffaedfe".split()}
+          found = set()
+          for p in app.rglob("*"):
+              if not p.is_symlink() and p.is_file():
+                  with p.open("rb") as stream:
+                      if stream.read(4) in magic: found.add(p.relative_to(app).as_posix())
+          if found != expected: sys.exit("Unexpected or missing executable: "+str(sorted(found ^ expected)))
+          for root in (app/"Contents/PlugIns", ext):
+              if root.is_symlink(): sys.exit("Widget must be embedded directly")
+          if any(p.is_symlink() for p in ext.rglob("*")): sys.exit("Unexpected link inside Clock widget")
+          def plist(bundle): return plistlib.loads((bundle/"Contents/Info.plist").read_bytes())
+          host, widget = plist(app), plist(ext)
+          if any(host[k] != widget[k] for k in ("CFBundleVersion","CFBundleShortVersionString","LSMinimumSystemVersion")): sys.exit("Clock versions differ")
+          if (host["CFBundleIdentifier"],widget["CFBundleIdentifier"],widget["CFBundleExecutable"],widget["CFBundlePackageType"],
+              widget["NSExtension"]["NSExtensionPointIdentifier"]) != ("app.snaptic.Snaptic","app.snaptic.Snaptic.ClockWidget","ClockWidget","XPC!","com.apple.widgetkit-extension"): sys.exit("Incorrect Clock identity")
+          def catalog(bundle):
+              metadata = bundle/"Contents/Resources/Metadata.appintents"
+              if not (metadata/"version.json").is_file(): sys.exit("Missing catalog version")
+              return json.loads((metadata/"extract.actionsdata").read_bytes())["actions"]["SnapticClockAppearance"]
+          action = catalog(ext)
+          if catalog(app) != action or action["fullyQualifiedTypeName"] != "Snaptic.SnapticClockAppearance" or [p["name"] for p in action["parameters"]] != ["style","color","font","background","format","fillHeight","tilt","showDate","nightMode"]: sys.exit("Wrong Clock intent catalog")
+          PY
+          [ "$(lipo -archs "$EXT/Contents/MacOS/ClockWidget")" = "arm64" ]
+          [ "$(xcrun vtool -arch arm64 -show-build "$EXT/Contents/MacOS/ClockWidget" | awk '$1 == "platform" {p=$2} $1 == "minos" {print p, $2}')" = "MACOS $MIN_MACOS_VERSION" ]
           commands=$(otool -arch all -l "$APP/Contents/MacOS/Snaptic")
           awk '
             $1 == "cmd" { cmd = $2 }
@@ -453,9 +482,20 @@ jobs:
           set -euo pipefail
           APP="$RUNNER_TEMP/release/Snaptic.app"
           FW="$APP/Contents/Frameworks/Sparkle.framework"
-          for item in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" "$APP"; do
-            codesign --force --sign - "$item"
+          EXT="$APP/Contents/PlugIns/ClockWidget.appex"
+          RIGHTS="$RUNNER_TEMP/clock-entitlements.plist"
+          cat > "$RIGHTS" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.temporary-exception.shared-preference.read-only</key><array><string>app.snaptic.Snaptic.ClockWidgetState</string></array></dict></plist>
+          PLIST
+          for item in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" "$EXT" "$APP"; do
+            if [ "$item" = "$EXT" ]; then
+              codesign --force --sign - --entitlements "$RIGHTS" "$item"
+            else
+              codesign --force --sign - "$item"
+            fi
           done
+          codesign -d --entitlements - --xml "$EXT" 2>/dev/null | python3 -c 'import sys,plistlib; sys.exit(plistlib.loads(sys.stdin.buffer.read()) != plistlib.load(open(sys.argv[1],"rb")))' "$RIGHTS"
           codesign --verify --strict --deep --verbose=2 "$APP"
           OUT="$RUNNER_TEMP/out"
           rm -rf "$OUT"
@@ -482,11 +522,14 @@ jobs:
           set -euo pipefail
           ditto -x -k "$RUNNER_TEMP/out/Snaptic.zip" "$RUNNER_TEMP/selftest"
           codesign --verify --strict --deep "$RUNNER_TEMP/selftest/Snaptic.app"
+          python3 scripts/verify-clock-bundle.py "$RUNNER_TEMP/selftest/Snaptic.app" app.snaptic.Snaptic --sparkle --signed
           MOUNT="$RUNNER_TEMP/dmg-mount"
           mkdir -p "$MOUNT"
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$MOUNT" "$RUNNER_TEMP/out/Snaptic.dmg" >/dev/null
           STATUS=0
-          codesign --verify --strict --deep "$MOUNT/Snaptic.app" || STATUS=1
+          python3 scripts/verify-clock-bundle.py "$MOUNT/Snaptic.app" app.snaptic.Snaptic --sparkle --signed || STATUS=1
+          # The signed host seals its resources and nested code. Both downloads must contain that same host.
+          cmp "$RUNNER_TEMP/selftest/Snaptic.app/Contents/MacOS/Snaptic" "$MOUNT/Snaptic.app/Contents/MacOS/Snaptic" || STATUS=1
           [ -L "$MOUNT/Applications" ] || STATUS=1
           hdiutil detach "$MOUNT" >/dev/null || hdiutil detach -force "$MOUNT" >/dev/null
           [ "$STATUS" = "0" ] || { echo "Snaptic.dmg doesn't hold the app and the Applications shortcut." >&2; exit 1; }
@@ -865,14 +908,39 @@ jobs:
             exit 1
           fi
           [ "$(ls "$APP/Contents/Frameworks")" = "Sparkle.framework" ] || { echo "Unexpected frameworks." >&2; exit 1; }
-          # Exactly four Mach-O files get the Developer ID signature: Snaptic, Sparkle, Autoupdate and Updater.
-          MACHO=0
-          while IFS= read -r -d '' file; do
-            case "$(head -c 4 "$file" | od -An -tx1 | tr -d ' \n')" in
-              cafebabe|bebafeca|cafebabf|bfbafeca|feedface|cefaedfe|feedfacf|cffaedfe) MACHO=$((MACHO + 1)) ;;
-            esac
-          done < <(find "$APP" -type f -print0)
-          [ "$MACHO" = "4" ] || { echo "Expected 4 Mach-O files, found $MACHO." >&2; exit 1; }
+          # Only these five Mach-O paths may be signed. Pin paths as well as count.
+          EXT="$APP/Contents/PlugIns/ClockWidget.appex"
+          python3 - "$APP" <<'PY'
+          import json, pathlib, plistlib, sys
+          app = pathlib.Path(sys.argv[1])
+          ext = app / "Contents/PlugIns/ClockWidget.appex"
+          expected = {"Contents/MacOS/Snaptic", "Contents/PlugIns/ClockWidget.appex/Contents/MacOS/ClockWidget"}
+          expected.update("Contents/Frameworks/Sparkle.framework/Versions/B/"+p for p in
+                          ("Sparkle","Autoupdate","Updater.app/Contents/MacOS/Updater"))
+          magic = {bytes.fromhex(s) for s in "cafebabe bebafeca cafebabf bfbafeca feedface cefaedfe feedfacf cffaedfe".split()}
+          found = set()
+          for p in app.rglob("*"):
+              if not p.is_symlink() and p.is_file():
+                  with p.open("rb") as stream:
+                      if stream.read(4) in magic: found.add(p.relative_to(app).as_posix())
+          if found != expected: sys.exit("Unexpected or missing executable: "+str(sorted(found ^ expected)))
+          for root in (app/"Contents/PlugIns", ext):
+              if root.is_symlink(): sys.exit("Widget must be embedded directly")
+          if any(p.is_symlink() for p in ext.rglob("*")): sys.exit("Unexpected link inside Clock widget")
+          def plist(bundle): return plistlib.loads((bundle/"Contents/Info.plist").read_bytes())
+          host, widget = plist(app), plist(ext)
+          if any(host[k] != widget[k] for k in ("CFBundleVersion","CFBundleShortVersionString","LSMinimumSystemVersion")): sys.exit("Clock versions differ")
+          if (host["CFBundleIdentifier"],widget["CFBundleIdentifier"],widget["CFBundleExecutable"],widget["CFBundlePackageType"],
+              widget["NSExtension"]["NSExtensionPointIdentifier"]) != ("app.snaptic.Snaptic","app.snaptic.Snaptic.ClockWidget","ClockWidget","XPC!","com.apple.widgetkit-extension"): sys.exit("Incorrect Clock identity")
+          def catalog(bundle):
+              metadata = bundle/"Contents/Resources/Metadata.appintents"
+              if not (metadata/"version.json").is_file(): sys.exit("Missing catalog version")
+              return json.loads((metadata/"extract.actionsdata").read_bytes())["actions"]["SnapticClockAppearance"]
+          action = catalog(ext)
+          if catalog(app) != action or action["fullyQualifiedTypeName"] != "Snaptic.SnapticClockAppearance" or [p["name"] for p in action["parameters"]] != ["style","color","font","background","format","fillHeight","tilt","showDate","nightMode"]: sys.exit("Wrong Clock intent catalog")
+          PY
+          [ "$(lipo -archs "$EXT/Contents/MacOS/ClockWidget")" = "arm64" ]
+          [ "$(xcrun vtool -arch arm64 -show-build "$EXT/Contents/MacOS/ClockWidget" | awk '$1 == "platform" {p=$2} $1 == "minos" {print p, $2}')" = "MACOS $MIN_MACOS_VERSION" ]
           commands=$(otool -arch all -l "$APP/Contents/MacOS/Snaptic")
           awk '
             $1 == "cmd" { cmd = $2 }
@@ -913,12 +981,23 @@ jobs:
 
           APP="$RUNNER_TEMP/release/Snaptic.app"
           FW="$APP/Contents/Frameworks/Sparkle.framework"
-          # Inside out, never --deep: Autoupdate, Updater.app, the framework, then the app. No entitlements.
-          for item in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" "$APP"; do
-            codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$item"
+          # Sign inside out. Only the Clock widget gets the entitlements below.
+          EXT="$APP/Contents/PlugIns/ClockWidget.appex"
+          RIGHTS="$RUNNER_TEMP/clock-entitlements.plist"
+          cat > "$RIGHTS" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/><key>com.apple.security.temporary-exception.shared-preference.read-only</key><array><string>app.snaptic.Snaptic.ClockWidgetState</string></array></dict></plist>
+          PLIST
+          for item in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" "$EXT" "$APP"; do
+            if [ "$item" = "$EXT" ]; then
+              codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" --entitlements "$RIGHTS" "$item"
+            else
+              codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$item"
+            fi
           done
+          codesign -d --entitlements - --xml "$EXT" 2>/dev/null | python3 -c 'import sys,plistlib; sys.exit(plistlib.loads(sys.stdin.buffer.read()) != plistlib.load(open(sys.argv[1],"rb")))' "$RIGHTS"
           codesign --verify --strict --deep --verbose=2 "$APP"
-          for item in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" "$APP"; do
+          for item in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" "$EXT" "$APP"; do
             INFO=$(codesign -d --verbose=2 "$item" 2>&1)
             grep -q "^TeamIdentifier=$TEAM_ID\$" <<< "$INFO" || { echo "$item isn't signed by team $TEAM_ID." >&2; exit 1; }
             grep -q 'flags=.*runtime' <<< "$INFO" || { echo "$item lacks the hardened runtime." >&2; exit 1; }
@@ -1178,7 +1257,9 @@ jobs:
           mkdir -p "$MOUNT"
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$MOUNT" "$RUNNER_TEMP/signed/Snaptic.dmg" >/dev/null
           STATUS=0
-          codesign --verify --strict --deep "$MOUNT/Snaptic.app" || STATUS=1
+          python3 scripts/verify-clock-bundle.py "$MOUNT/Snaptic.app" app.snaptic.Snaptic --sparkle --signed || STATUS=1
+          # The signed host seals its resources and nested code. Both downloads must contain that same host.
+          cmp "$APP/Contents/MacOS/Snaptic" "$MOUNT/Snaptic.app/Contents/MacOS/Snaptic" || STATUS=1
           validate "$MOUNT/Snaptic.app" || STATUS=1
           hdiutil detach "$MOUNT" >/dev/null || hdiutil detach -force "$MOUNT" >/dev/null
           [ "$STATUS" = "0" ] || { echo "The app inside Snaptic.dmg isn't signed and stapled." >&2; exit 1; }
@@ -1198,6 +1279,7 @@ jobs:
           token=$(od -An -N30 -tx1 /dev/urandom | tr -d ' \n')
           printf '%s\n' "$token" > "$dir/token"
           chmod 600 "$dir/token"
+          python3 scripts/verify-clock-bundle.py "$RUNNER_TEMP/app/Snaptic.app" app.snaptic.Snaptic --sparkle --signed
           BIN="$RUNNER_TEMP/app/Snaptic.app/Contents/MacOS/Snaptic"
           SNAPTIC_SELFTEST_TOKEN="$token" "$BIN" --selftest-controls "$dir/token" 2>&1 | tee -a selftest.log
           SNAPTIC_SELFTEST_TOKEN="$token" SNAPTIC_SELFTEST_EXPECT_SPARKLE=loaded \

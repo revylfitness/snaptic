@@ -34,7 +34,7 @@ enum CLIClient {
             path = selftest
         } else {
             guard let home = AccountPaths.home else { fail(ControlExit.unavailable, L("Your home folder couldn’t be found.")) }
-            path = KitControl.socketPath(home: home)
+            path = AccountPaths.supportPath(home: home) + "/control/snaptic.sock"
         }
         guard KitControl.isUsableSocketPath(path), let line = KitControl.encode(request) else {
             fail(ControlExit.usage, L("The command is too long."))

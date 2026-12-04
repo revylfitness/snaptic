@@ -22,7 +22,7 @@ fail() { echo "lint: $*" >&2; status=1; }
 
 # 1. Unique file basenames per target directory (Swift rejects duplicates in a
 #    module; duplicate .m basenames collide as object files).
-for dir in Sources/Snaptic Sources/SnapticKit Sources/SnapticShims Tests/SnapticKitTests; do
+for dir in Extensions/ClockWidget Sources/Snaptic Sources/SnapticKit Sources/SnapticShims Tests/SnapticKitTests; do
     [ -d "$dir" ] || continue
     dups=$(find "$dir" \( -name '*.swift' -o -name '*.m' \) -exec basename {} \; | sed 's/\.[^.]*$//' | sort | uniq -d)
     [ -z "$dups" ] || fail "duplicate basenames in $dir: $dups"
@@ -30,7 +30,7 @@ done
 
 # 2. Patterns banned everywhere in our sources.
 banned='@_silgen_name|#if arch|#Preview|@Observable|@Entry|URLSession|NWConnection|import Network'
-if grep -rnE "$banned" Sources Tests --include='*.swift' --include='*.m' --include='*.h'; then
+if grep -rnE "$banned" Extensions/ClockWidget Sources Tests --include='*.swift' --include='*.m' --include='*.h'; then
     fail "banned pattern found (see above)"
 fi
 if grep -nE 'resources:' Package.swift; then
@@ -71,7 +71,7 @@ bad = 0
 for p in sorted(listed):
     if not os.path.exists(p):
         print(f"lint: {p} is in scripts/stubs.tsv but missing", file=sys.stderr); bad = 1
-for root in ("Sources", "Tests"):
+for root in ("Sources", "Tests", "Extensions/ClockWidget"):
     for dirpath, _, files in os.walk(root):
         for f in files:
             if f.endswith((".swift", ".m", ".h")):

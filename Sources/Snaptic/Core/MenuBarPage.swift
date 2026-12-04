@@ -224,6 +224,7 @@ private struct MenuBarPageContent: View {
         case .displays: return ControlID("menubar.page.displaysPresence")
         case .awake: return ControlID("menubar.page.awakePresence")
         case .hiddenIcons: return ControlID("menubar.page.iconsPresence")
+        case .clock: return ControlID("menubar.page.clockPresence")
         case .dockPreviews: return ControlID("menubar.page.dockPresence")
         }
     }
@@ -232,7 +233,7 @@ private struct MenuBarPageContent: View {
         switch id {
         case .windowSwitcher: return ControlID("menubar.page.switcherIcon")
         case .displays: return ControlID("menubar.page.displaysIcon")
-        case .awake, .hiddenIcons, .dockPreviews: return nil
+        case .awake, .hiddenIcons, .dockPreviews, .clock: return nil
         }
     }
 
@@ -313,7 +314,7 @@ private struct MenuBarPageContent: View {
     /// it is the only one on; 0.5 H1: Dock Previews never, as its previews show from the Dock).
     private func showSnapticMenu() {
         var config = modules.value
-        let hidden = config.enabledModules.filter { config.presence($0) == .hidden && $0 != .dockPreviews }
+        let hidden = config.enabledModules.filter { config.presence($0) == .hidden && $0 != .dockPreviews && $0 != .clock }
         let movable = hidden.filter { $0 != .awake }
         for id in movable.isEmpty ? hidden : movable { config.setPresence(.inSnapticMenu, for: id) }
         modules.value = config
@@ -327,7 +328,7 @@ private struct MenuBarPageContent: View {
         switch id {
         case .windowSwitcher: extra = ["rectangle.stack", "macwindow.on.rectangle"]
         case .displays: extra = ["display", "sun.max"]
-        case .awake, .hiddenIcons, .dockPreviews: extra = []
+        case .awake, .hiddenIcons, .dockPreviews, .clock: extra = []
         }
         return unique([symbol] + extra + (current.isEmpty ? [] : [current]))
     }

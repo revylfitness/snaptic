@@ -131,6 +131,7 @@ import SnapticKit
         window?.close()
         // Bootstrap held the launch request back while onboarding ran (W15).
         host.requestLaunchPermissions()
+        host.settingsWindow.deliverClockWidget()
     }
 
     private func save() {

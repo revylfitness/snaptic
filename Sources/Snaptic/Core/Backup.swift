@@ -53,6 +53,7 @@ import UniformTypeIdentifiers
         }
         if let data = KitBackup.iconsSectionData(host.iconsStore.value) { sections[KitBackup.iconsSection] = data }
         if let data = KitBackup.dockSectionData(host.dockStore.value) { sections[KitBackup.dockSection] = data }
+        sections[KitBackup.clockSection] = try? encoder.encode(host.clockStore.value)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let created = ISO8601DateFormatter().string(from: Date())
         return KitBackup.makeDocument(sections: sections, created: created, appVersion: version)
@@ -159,6 +160,8 @@ import UniformTypeIdentifiers
         newDock = prepare(KitBackup.dockSection, label: L("Dock Previews: "), current: currentDock) { imported, _ in
             KitBackup.importDock(current: currentDock, imported: imported)
         }
+        let newClock = prepare(KitBackup.clockSection, label: L("Clock: "), current: host.clockStore.value,
+                               build: generic(KitBackup.clockSection) { (try? decoder.decode(ClockConfig.self, from: $0))?.sanitized() })
         let total = safety.count + other.count
         guard total > 0 else {
             host.toasts.show(L("The backup matches your current settings."))
@@ -192,8 +195,12 @@ import UniformTypeIdentifiers
         alert.addButton(withTitle: L("Cancel"))
         ActivationPolicyController.shared.activate(.alert)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        if newModules != nil || newClock != nil {
+            guard host.clock.applyBackup(modules: newModules ?? host.modulesStore.value, config: newClock ?? host.clockStore.value) else {
+                host.toasts.show(L("Clock could not verify the imported settings.")); return
+            }
+        }
         if let newSwitcher { host.switcherSettings.config = newSwitcher }
-        if let newModules { host.modulesStore.value = newModules }
         if let newDisplays { host.displaysStore.value = newDisplays }
         if let newAwake { host.awakeStore.value = newAwake }
         if let newIcons { host.iconsStore.value = newIcons }

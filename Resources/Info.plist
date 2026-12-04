@@ -15,10 +15,10 @@
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.5.1</string>
+    <string>0.6.0</string>
     <!-- major·10000 + minor·100 + patch (PLAN 0.3.1 E4); the release workflow checks it. -->
     <key>CFBundleVersion</key>
-    <string>501</string>
+    <string>600</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>LSMinimumSystemVersion</key>
@@ -27,6 +27,8 @@
     <true/>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.productivity</string>
+    <key>CFBundleURLTypes</key>
+    <array><dict><key>CFBundleURLName</key><string>Clock Settings</string><key>CFBundleURLSchemes</key><array><string>snaptic-clock</string></array></dict></array>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>

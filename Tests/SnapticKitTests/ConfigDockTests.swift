@@ -26,8 +26,8 @@ final class ConfigDockTests: XCTestCase {
     // MARK: ModuleID and presence (H1)
 
     func testIDOrderAndRawValue() throws {
-        XCTAssertEqual(ModuleID.allCases.last, .dockPreviews, "started last, stopped first")
-        XCTAssertEqual(ModuleID.allCases.firstIndex(of: .dockPreviews), ModuleID.allCases.count - 1)
+        XCTAssertEqual(ModuleID.allCases.suffix(2), [.dockPreviews, .clock], "Clock follows the existing modules")
+        XCTAssertEqual(ModuleID.allCases.firstIndex(of: .dockPreviews), ModuleID.allCases.count - 2)
         XCTAssertEqual(ModuleID.dockPreviews.rawValue, "dockPreviews")
         XCTAssertEqual(ModuleID(rawValue: "dockPreviews"), .dockPreviews)
         XCTAssertEqual(NewModuleCard.dockPreviews.rawValue, "dockPreviews")
@@ -314,7 +314,7 @@ final class ConfigDockTests: XCTestCase {
 
     func testDockIsABackupSection() {
         XCTAssertEqual(KitBackup.dockSection, "dock")
-        XCTAssertEqual(KitBackup.sections.last, "dock")
+        XCTAssertEqual(KitBackup.sections.suffix(2), ["dock", "clock"])
         XCTAssertNil(KitBackup.sectionSensitiveKeys["dock"])
         XCTAssertFalse(KitBackup.unionPaths.contains { $0.first == "dock" }, "the hidden apps list is replaced")
     }

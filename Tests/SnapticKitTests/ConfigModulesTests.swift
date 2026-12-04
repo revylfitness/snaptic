@@ -13,7 +13,7 @@ final class ConfigModulesTests: XCTestCase {
     func testFreshDefaultsEnableEveryModuleInTheSharedMenu() {
         let c = ModulesConfig()
         // 0.4: Hidden Icons is off until the user turns it on (H2); 0.5: so is Dock Previews (H7).
-        XCTAssertEqual(c.enabledModules, ModuleID.allCases.filter { $0 != .hiddenIcons && $0 != .dockPreviews })
+        XCTAssertEqual(c.enabledModules, [.windowSwitcher, .displays, .awake])
         XCTAssertFalse(c.isEnabled(.hiddenIcons))
         XCTAssertEqual(c.presence(.hiddenIcons), .inSnapticMenu)
         XCTAssertFalse(c.isEnabled(.dockPreviews))
@@ -324,7 +324,7 @@ final class ConfigModulesTests: XCTestCase {
         XCTAssertTrue(stored.needsOnboarding)
         XCTAssertEqual(stored.resumeStep, .welcome)
         XCTAssertFalse(stored.showNewDisplaysCard)
-        XCTAssertEqual(stored.enabledModules, ModuleID.allCases.filter { $0 != .hiddenIcons && $0 != .dockPreviews })
+        XCTAssertEqual(stored.enabledModules, [.windowSwitcher, .displays, .awake])
     }
 
     func testFirstRunOfAnEarlierUserIsTheUpgrade() {

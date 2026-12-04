@@ -6,20 +6,20 @@
 
 **A free, open-source menu bar toolkit for macOS.**
 
-Switch between windows, not apps · Take charge of every display · Keep your Mac awake · Tidy up the menu bar · Preview windows from the Dock
+Switch between windows, not apps · Take charge of every display · Keep your Mac awake · Tidy up the menu bar · Preview windows from the Dock · Put a clock on your desktop
 
 [![Latest release](https://img.shields.io/github/v/release/revylfitness/snaptic?label=release&color=0a84ff)](https://github.com/revylfitness/snaptic/releases/latest)
 [![Apple silicon · macOS 26+](https://img.shields.io/badge/Apple_silicon-macOS_26%2B-111111?logo=apple&logoColor=white)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34c759)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/revylfitness/snaptic/total?color=8e8e93)](https://github.com/revylfitness/snaptic/releases)
 
-[**Download**](https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg) · [Website](https://snaptic.dev) · [Guide](docs/guide.md) · [What’s new in 0.5](docs/design/0.5/RELEASE-NOTES-0.5.1.md)
+[**Download**](https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg) · [Website](https://snaptic.dev) · [Guide](docs/guide.md) · [What’s new in 0.6](docs/design/0.6/RELEASE-NOTES-0.6.0.md)
 
 </div>
 
 <br>
 
-Snaptic puts five everyday Mac utilities into one small, native app. Each one is optional: turn on only what you want, and a module that’s off runs nothing at all. No event taps, no timers, no permission prompts.
+Snaptic 0.6 brings six optional Mac utilities into one native app. Turn on only what you want. Clock starts off, and its menu tab is hidden by default.
 
 | Module | What it does |
 |---|---|
@@ -28,12 +28,13 @@ Snaptic puts five everyday Mac utilities into one small, native app. Each one is
 | **[Awake](#awake)** | Keeps your Mac awake for a while, until a time, while an app runs, or until downloads finish. No administrator password. |
 | **[Hidden Icons](#hidden-icons)** | Tucks the menu bar icons you don’t need behind an arrow. |
 | **[Dock Previews](#dock-previews)** | Point at an app in the Dock to see its windows, and click one to bring it forward. |
+| **[Clock](#clock)** | Add a BigClock face to the desktop or widget gallery. Hide the desktop clock before sharing your screen. |
 
 Everything is included and nothing is behind a paywall. No accounts, telemetry, or analytics.
 
 ## Install
 
-Snaptic 0.5 requires **a Mac with Apple silicon running macOS Tahoe 26.0 or later**. On an Intel Mac or on macOS 14 Sonoma or 15 Sequoia, use **[Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0)** (macOS 14 or later). The updater keeps those Macs on 0.4.0.
+Snaptic 0.6 requires **a Mac with Apple silicon running macOS Tahoe 26.0 or later**. On an Intel Mac or on macOS 14 Sonoma or 15 Sequoia, use **[Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0)** (macOS 14 or later). The updater keeps those Macs on 0.4.0.
 
 1. Download **[Snaptic.dmg](https://github.com/revylfitness/snaptic/releases/latest/download/Snaptic.dmg)** from the [latest release](https://github.com/revylfitness/snaptic/releases/latest).
 2. Drag Snaptic into Applications, and open it from there.
@@ -208,6 +209,12 @@ Dock Previews needs Accessibility to read the Dock. Window thumbnails also need 
 
 [Read more in the Dock Previews guide →](docs/guide.md#dock-previews) · [Switching from DockDoor →](docs/guide.md#switching-from-dockdoor)
 
+## Clock
+
+In Snaptic 0.6, open **Settings › Clock** and turn on **Use Clock**. The first clock appears at the top left of the main display. Choose **On the Desktop**, **As a Widget**, or **Both**. Control-click the desktop and choose **Edit Widgets** to add **Snaptic Clock**; **Edit Widget** changes just that instance.
+
+The desktop clock follows the main display. Before a meeting or recording, choose **Sharing & Recording › Hide All** to remove it from your desktop. Choose **Show Normally** to bring it back. Placed widgets remain visible. [Placement, sharing and scripts →](docs/guide.md#clock)
+
 ## Settings
 
 Settings has a page for each module, plus General, Menu Bar, Permissions, and About. The search field finds any setting, even the ones tucked into **Advanced…** sheets. Every slider has a value field, and each page’s **Restore Defaults…** resets only that page. [More →](docs/guide.md#settings)
@@ -272,7 +279,7 @@ snaptic dock pause 30m                  # no Dock previews for half an hour
 
 ## Build from source
 
-Use Xcode 26 or later, or its Command Line Tools, to build for Apple silicon. The release build uses Xcode 26.6.
+Install the full Xcode 26.6 or later to build the app and its Clock widget for Apple silicon. The release build uses Xcode 26.6.
 
 ```bash
 git clone https://github.com/revylfitness/snaptic.git
@@ -290,7 +297,7 @@ The **[Guide](docs/guide.md)** covers every setting, command, and safety rule. G
 - [Troubleshooting](docs/guide.md#troubleshooting) · [Known limitations](docs/guide.md#known-limitations) · [Not included](docs/guide.md#not-included)
 - [Updates](docs/guide.md#updates) · [Upgrading and downgrading](docs/guide.md#upgrading-and-downgrading) · [Hidden kill switches](docs/guide.md#hidden-kill-switches)
 - [How it works](docs/guide.md#how-it-works) · [Undocumented APIs](docs/guide.md#undocumented-apis) · [If a release key leaks](docs/guide.md#if-a-release-key-leaks)
-- Release notes: [0.5.1](docs/design/0.5/RELEASE-NOTES-0.5.1.md) · [0.4.0](docs/design/0.4/RELEASE-NOTES-0.4.0.md) · [0.3.1](docs/design/0.3.1/RELEASE-NOTES-0.3.1.md) · [0.3](docs/design/0.3/RELEASE-NOTES-0.3.md)
+- Release notes: [0.6.0](docs/design/0.6/RELEASE-NOTES-0.6.0.md) · [0.5.1](docs/design/0.5/RELEASE-NOTES-0.5.1.md) · [0.4.0](docs/design/0.4/RELEASE-NOTES-0.4.0.md) · [0.3.1](docs/design/0.3.1/RELEASE-NOTES-0.3.1.md) · [0.3](docs/design/0.3/RELEASE-NOTES-0.3.md)
 
 Found a bug? Copy the report from **Displays › Display Information** (or run `snaptic diagnostics`) and [open an issue](https://github.com/revylfitness/snaptic/issues). The report leaves out window titles, app names, and serial numbers.
 

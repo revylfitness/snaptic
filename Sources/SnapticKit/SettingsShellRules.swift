@@ -11,13 +11,14 @@ package enum SettingsRootID {
     package static let displays = ModuleID.displays.rawValue
     package static let awake = ModuleID.awake.rawValue
     package static let hiddenIcons = ModuleID.hiddenIcons.rawValue
+    package static let clock = ModuleID.clock.rawValue
     package static let dockPreviews = ModuleID.dockPreviews.rawValue
     package static let permissions = "permissions"
     package static let about = "about"
 
     /// Sidebar order; groups are separated by spacing.
     package static let groups: [[String]] = [
-        [general, menuBar], [windowSwitcher, displays, awake, hiddenIcons, dockPreviews], [permissions, about],
+        [general, menuBar], [windowSwitcher, displays, awake, hiddenIcons, dockPreviews, clock], [permissions, about],
     ]
     package static var all: [String] { groups.flatMap { $0 } }
 
@@ -152,6 +153,7 @@ package enum SettingsHelpAnchors {
         "awake.drives": "Drive Alive",
         SettingsRootID.awake: "Awake",
         SettingsRootID.hiddenIcons: "Hidden Icons",
+        SettingsRootID.clock: "Clock",
         SettingsRootID.dockPreviews: "Dock Previews",
         SettingsRootID.permissions: "Permissions",
         SettingsRootID.about: "Snaptic",

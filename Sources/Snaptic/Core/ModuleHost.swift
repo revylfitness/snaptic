@@ -58,6 +58,8 @@ import SnapticKit
     let awake: AwakeModule
     let icons: IconsModule
     /// 0.5 H1, A6a: the real module, still drawing nothing until A3, A4a and A5.
+    let clock: ClockModule
+    let clockStore: ConfigStore<ClockConfig>
     let dock: DockPreviewsModule
 
     /// 0.3.1 B3.4: sleep left off by an earlier lid-closed session (host level: whatever Awake's state, also in Safe
@@ -111,6 +113,7 @@ import SnapticKit
         let launchedBefore = (domain?[Self.didLaunchBeforeKey] as? Bool) == true
         isFirstLaunch = !launchedBefore
 
+        let clockState = ClockPersistence(prior: domain, fresh: !launchedBefore && !modulesExisted)
         let store = ConfigStore<ModulesConfig>(key: Self.modulesKey)
         if !modulesExisted {
             // A fresh value equals init(), so nothing would be pending: force the write, or
@@ -130,6 +133,10 @@ import SnapticKit
         let iconsConfig = ConfigStore<IconsConfig>(key: Self.iconsKey)
         let iconsApps = ConfigStore<IconsAppsState>(key: Self.iconsAppsKey)
         let dockConfig = ConfigStore<DockConfig>(key: Self.dockKey)
+        let clockConfig = ConfigStore<ClockConfig>(key: ClockConfig.key)
+        clockState.initializeIfNeeded(modules: store, config: clockConfig)
+        clockStore = clockConfig
+        clock = ClockModule(config: clockConfig, persistence: clockState)
         let disabled = KillSwitches.read(domain, prefix: "Modules", as: ModuleID.self)
         let v031Upgrader = MigrationLedger.isV031Upgrader(modulesExisted: modulesExisted, launchedBefore: launchedBefore)
         let firstV031 = !ledger.value.has(.v031Welcome) && v031Upgrader
@@ -166,6 +173,7 @@ import SnapticKit
         let signals = self.signals
         ActivationPolicyController.shared.switcherPanelOpen = { [weak signals] in signals?.switcherVisible ?? false }
         wireIcons()
+        clock.attach(self)
     }
 
     /// 0.4 A5: the facts Hidden Icons reads from the other modules and the status menu.
@@ -194,6 +202,12 @@ import SnapticKit
                                       dock: ConfigStore<DockConfig>, ledger: ConfigStore<MigrationLedger>,
                                       toasts: ToastPresenter) -> AwakeMigrationResult? {
         var marks = ledger.value
+        if !marks.has(.clockCard) {
+            if v031Upgrader && !modules.value.needsOnboarding && !modules.value.isEnabled(.clock) && !modules.value.newModuleCards.contains(.clock) {
+                modules.value.newModuleCards.append(.clock)
+            }
+            marks.record(.clockCard)
+        }
         modules.value = modules.value.migrated(ledger: &marks)
         displays.value = displays.value.migrated(ledger: &marks)
         modules.value = modules.value.insertingAwakeForUpgrader(modulesExisted: modulesExisted, ledger: &marks)
@@ -378,6 +392,7 @@ import SnapticKit
         setUpOtherApps()
         setUpControl()
         watchOutsideChanges()
+        clock.bootstrap()
         toasts.onRecentChange = { [weak self] in self?.statusMenu.requestRebuild() }
         modulesStore.$value
             .dropFirst()
@@ -413,6 +428,7 @@ import SnapticKit
         controlServer.stop()
         otherApps.stop()
         // Before any module stops (code M9): Awake keeps its snapshot so a relaunch resumes.
+        clock.shutdown()
         signals.isTerminating = true
         for id in ModuleID.allCases.reversed() where running[id] != nil { stopModule(id) }
         modulesStore.flush()
@@ -438,6 +454,7 @@ import SnapticKit
         case .displays: return displays
         case .awake: return awake
         case .hiddenIcons: return icons
+        case .clock: return clock
         case .dockPreviews: return dock
         }
     }
@@ -467,6 +484,7 @@ import SnapticKit
     #endif
 
     func setEnabled(_ enabled: Bool, _ id: ModuleID) {
+        if id == .clock { _ = clock.change(master: enabled, mode: nil); return }
         modulesStore.value.setEnabled(enabled, for: id)
     }
 
@@ -597,7 +615,7 @@ import SnapticKit
             return .ok(rows.map { $0.0 + "\t" + $0.1 }.joined(separator: "\n"))
         }
         commands.register("module disable", policy: .low, offOnly: true, cliAllowed: true,
-                          summary: L("Turn a module off: module disable <windowSwitcher|displays|awake|hiddenIcons|dockPreviews>"),
+                          summary: L("Turn a module off: module disable <windowSwitcher|displays|awake|hiddenIcons|dockPreviews|clock>"),
                           lifetime: lifetime) { [weak self] request, _ in
             guard let self else { return .failure(ControlExit.unavailable, "") }
             guard let name = request.arguments.first?.lowercased(),
@@ -766,10 +784,10 @@ import SnapticKit
         alert.addButton(withTitle: L("Cancel"))
         alert.alertStyle = .warning
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard clock.resetAll() else { toasts.show(L("Clock settings could not be reset.")); return }
         signals.isTerminating = false
         for id in ModuleID.allCases.reversed() where running[id] != nil { stopModule(id) }
         sinks.removeAll()
-        modulesStore.value = ModulesConfig()
         displaysStore.value = DisplaysConfig()
         // Awake: all three stores (history and state too); defaults keep pointer movement and Drive Alive off.
         awakeStore.value = AwakeConfig().restoringDefaults()

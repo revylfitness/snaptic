@@ -4,14 +4,14 @@ import XCTest
 final class SettingsShellRulesTests: XCTestCase {
     private let roots = Set(SettingsRootID.all)
 
-    func testNineRootsInSidebarOrder() {
+    func testTenRootsInSidebarOrder() {
         // 0.4 H1: Hidden Icons after Awake, before Permissions. 0.5 H1: Dock Previews after Hidden Icons.
         XCTAssertEqual(SettingsRootID.all,
-                       ["general", "menuBar", "windowSwitcher", "displays", "awake", "hiddenIcons", "dockPreviews",
+                       ["general", "menuBar", "windowSwitcher", "displays", "awake", "hiddenIcons", "dockPreviews", "clock",
                         "permissions", "about"])
-        XCTAssertEqual(roots.count, 9)
+        XCTAssertEqual(roots.count, 10)
         XCTAssertEqual(SettingsRootID.groups.count, 3)
-        XCTAssertEqual(SettingsRootID.groups.map(\.count), [2, 5, 2])
+        XCTAssertEqual(SettingsRootID.groups.map(\.count), [2, 6, 2])
         XCTAssertEqual(SettingsRootID.groups[1], ModuleID.allCases.map(\.rawValue))
         for id in ModuleID.allCases { XCTAssertTrue(roots.contains(id.rawValue)) }
     }

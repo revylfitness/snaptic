@@ -20,7 +20,7 @@ package enum KillSwitches {
 /// Start order = declaration order (0.3: windowSwitcher, displays, awake; PLAN 0.3 §2.2; 0.4 H1 adds hiddenIcons last;
 /// 0.5 H1 adds dockPreviews last).
 package enum ModuleID: String, Codable, CaseIterable, Sendable {
-    case windowSwitcher, displays, awake, hiddenIcons, dockPreviews
+    case windowSwitcher, displays, awake, hiddenIcons, dockPreviews, clock
 }
 
 package enum Permission: String, Codable, CaseIterable, Sendable { case accessibility, screenRecording }
@@ -110,7 +110,7 @@ package enum MenuPresence: String, Codable, CaseIterable, Sendable {
         switch id {
         case .displays, .awake: return allCases
         case .windowSwitcher: return [.ownIcon, .inSnapticMenu, .hidden]
-        case .hiddenIcons, .dockPreviews: return [.inSnapticMenu, .hidden]
+        case .hiddenIcons, .dockPreviews, .clock: return [.inSnapticMenu, .hidden]
         }
     }
 
@@ -118,7 +118,8 @@ package enum MenuPresence: String, Codable, CaseIterable, Sendable {
     /// Hidden Icons, which has none (its arrow always shows), and Dock Previews, which has none at all, so the
     /// Snaptic-menu section (0.4 H2; 0.5 H1).
     package static func fallback(for id: ModuleID) -> MenuPresence {
-        id == .hiddenIcons || id == .dockPreviews ? .inSnapticMenu : .ownIcon
+        if id == .clock { return .hidden }
+        return id == .hiddenIcons || id == .dockPreviews ? .inSnapticMenu : .ownIcon
     }
 
     /// What 0.2 reads (written for downgrades; migration M2). Displays' "when active" is the 0.2 ownIcon + hide flag.
@@ -142,7 +143,7 @@ package enum MenuPresence: String, Codable, CaseIterable, Sendable {
 
 /// One-time General cards (0.3 §2.2): a closed enum, so "awake.migrated" survives migration M3's filter.
 package enum NewModuleCard: String, Codable, CaseIterable, Sendable {
-    case displays, awake, awakeMigrated = "awake.migrated", hiddenIcons, dockPreviews
+    case displays, awake, awakeMigrated = "awake.migrated", hiddenIcons, dockPreviews, clock
 }
 
 /// Awake criterion kinds (0.3 §2.2); here so the Awake feature graph can reference them.
