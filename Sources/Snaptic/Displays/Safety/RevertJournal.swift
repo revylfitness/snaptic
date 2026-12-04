@@ -17,7 +17,7 @@ struct JournalFiles {
     /// The directory for the current user (from getpwuid_r, never $HOME).
     static func defaultDirectory() -> String? {
         guard let home = homeDirectory() else { return nil }
-        return home + "/Library/Application Support/Snaptic/Displays"
+        return AccountPaths.supportPath(home: home) + "/Displays"
     }
 
     /// One lookup for the whole app (AccountPaths keeps `pw_dir`'s buffer alive while it copies the path).

@@ -103,6 +103,7 @@ extension ModuleID {
         case .awake: return L("Awake")
         case .hiddenIcons: return L("Icons")
         case .dockPreviews: return L("Dock")
+        case .clock: return L("Clock")
         }
     }
 }
@@ -334,7 +335,7 @@ extension ModulesConfig {
     /// steps aside for.
     package func ownIconIDs(running: Set<ModuleID>, displaysActive: Bool) -> [ModuleID] {
         enabledModules.filter { id in
-            guard id != .awake, id != .hiddenIcons, id != .dockPreviews, running.contains(id) else { return false }
+            guard id != .awake, id != .hiddenIcons, id != .dockPreviews, id != .clock, running.contains(id) else { return false }
             switch presence(id) {
             case .ownIcon: return true
             case .ownIconWhenActive: return id != .displays || displaysActive

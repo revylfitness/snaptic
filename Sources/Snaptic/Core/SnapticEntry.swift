@@ -120,10 +120,15 @@ enum AccountPaths {
         return path
     }
 
+    static var supportName: String {
+        Bundle.main.bundleIdentifier == "org.snapticqa.ClockPreview" ? "Snaptic Clock Preview" : "Snaptic"
+    }
+    static func supportPath(home: String) -> String { home + "/Library/Application Support/" + supportName }
+
     /// ~/Library/Application Support/Snaptic, created 0700 if missing.
     static func supportDirectory() -> String? {
         guard let home else { return nil }
-        let path = home + "/Library/Application Support/Snaptic"
+        let path = supportPath(home: home)
         var info = stat()
         if lstat(path, &info) != 0 {
             guard mkdir(path, 0o700) == 0 || errno == EEXIST else { return nil }

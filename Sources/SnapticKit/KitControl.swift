@@ -207,6 +207,7 @@ package enum KitControl {
     package static func verbRule(_ verb: String) -> ControlVerbRule? {
         awakeVerbRules.first { $0.verb == verb } ?? iconsVerbRules.first { $0.verb == verb }
             ?? dockVerbRules.first { $0.verb == verb }
+            ?? [ControlVerbRule("clock status", .read), ControlVerbRule("clock show", .low)].first { $0.verb == verb }
     }
 
     /// Security S-4 (0.3 §3.6): what dispatch may remember about an Awake verb. These

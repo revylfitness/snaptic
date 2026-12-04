@@ -52,7 +52,7 @@ final class KitModulesTests: XCTestCase {
     }
 
     func testModuleStartOrder() {
-        XCTAssertEqual(ModuleID.allCases, [.windowSwitcher, .displays, .awake, .hiddenIcons, .dockPreviews])
+        XCTAssertEqual(ModuleID.allCases, [.windowSwitcher, .displays, .awake, .hiddenIcons, .dockPreviews, .clock])
         XCTAssertEqual(ModuleID.awake.rawValue, "awake")
         XCTAssertEqual(ModuleID.hiddenIcons.rawValue, "hiddenIcons")
         XCTAssertEqual(ModuleID.dockPreviews.rawValue, "dockPreviews")

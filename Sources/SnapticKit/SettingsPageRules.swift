@@ -12,6 +12,7 @@ package enum GeneralCardRules {
         case .awake, .awakeMigrated: return .awake
         case .hiddenIcons: return .hiddenIcons
         case .dockPreviews: return .dockPreviews
+        case .clock: return .clock
         }
     }
 
@@ -28,6 +29,7 @@ package enum GeneralCardRules {
             case .awakeMigrated: return true
             case .hiddenIcons: return !enabled.contains(.hiddenIcons)
             case .dockPreviews: return !enabled.contains(.dockPreviews)
+            case .clock: return !enabled.contains(.clock)
             }
         }
     }

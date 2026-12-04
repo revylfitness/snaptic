@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Snaptic</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Snaptic is a free, open-source window switcher, set of display utilities, keep-awake tool, menu bar icon hider, and Dock previews for Mac. Turn on only what you want.">
+<meta name="description" content="Snaptic is a free, open-source toolkit with a window switcher, display controls, a keep-awake tool, hidden menu bar icons, Dock previews, and an optional desktop clock and widgets for Mac. Turn on only what you want.">
 <meta property="og:title" content="Snaptic">
-<meta property="og:description" content="Every window. Every display. Awake on demand. A free, open-source window switcher, display toolkit, keep-awake tool, menu bar icon hider, and Dock previews for Mac.">
+<meta property="og:description" content="Every window. Every display. Awake on demand. Dock previews, hidden menu bar icons, and a desktop clock with widgets. Free and open source for Mac.">
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -699,7 +699,7 @@ footer .links a:hover { color: var(--ink); }
     <div class="wrap">
       <h2 class="huge"><span style="display:block">Settings that</span><span class="gray" style="display:block">explain themselves.</span></h2>
       <div class="keytable">
-        <div><span class="k"><span class="key wide-key">9</span></span><span><strong>Nine pages.</strong> General, Menu Bar, one page per module, Permissions, and About.</span></div>
+        <div><span class="k"><span class="key wide-key">10</span></span><span><strong>Ten pages.</strong> General, Menu Bar, one page per module, Permissions, and About.</span></div>
         <div><span class="k"><span class="key wide-key">Search</span></span><span><strong>Find anything.</strong> Search by name, even for settings in Advanced sheets.</span></div>
         <div><span class="k"><span class="key">?</span></span><span><strong>Every option explained.</strong> Each one says what it does, and (?) opens its section of the guide.</span></div>
         <div><span class="k"><span class="key wide-key">Menu</span></span><span><strong>Live menus.</strong> Sliders, values, and countdowns update while a menu is open. Each module picks its own place in the menu bar, and the shared menu gives each one a tab.</span></div>
@@ -740,16 +740,22 @@ footer .links a:hover { color: var(--ink); }
           <h3>Awake.</h3>
           <p>Keeps your Mac awake when you choose.</p>
         </div>
-        <div class="card span-3">
+        <div class="card span-2">
           <div class="art"><span class="switch off" aria-hidden="true"></span></div>
           <h3>Hidden Icons.</h3>
           <p>Tucks menu bar icons behind an arrow. Off until you turn it on.</p>
         </div>
-        <div class="card span-3">
+        <div class="card span-2">
           <div class="art"><span class="switch off" aria-hidden="true"></span></div>
           <h3>Dock Previews.</h3>
           <p>Shows an app’s windows when you point at it in the Dock. Off until you turn it on.</p>
           <p><a href="https://github.com/revylfitness/snaptic/blob/main/README.md#dock-previews">Set up Dock Previews</a></p>
+        </div>
+        <div class="card span-2">
+          <div class="art"><span class="switch off" aria-hidden="true"></span></div>
+          <h3>Clock.</h3>
+          <p>In 0.6, show the time on the desktop, in widgets, or both. You can hide the desktop clock before sharing your screen.</p>
+          <p><a href="https://github.com/revylfitness/snaptic/blob/main/README.md#clock">Set up Clock</a></p>
         </div>
       </div>
     </div>
@@ -758,7 +764,7 @@ footer .links a:hover { color: var(--ink); }
   <section class="block" id="get">
     <div class="wrap">
       <h2 class="huge"><span style="display:block">Get Snaptic.</span><span class="gray" style="display:block">It’s free.</span></h2>
-      <p class="lede" style="margin-top:32px">Snaptic 0.5 requires a Mac with Apple silicon running macOS Tahoe 26.0 or later.</p>
+      <p class="lede" style="margin-top:32px">The current release requires a Mac with Apple silicon running macOS Tahoe 26.0 or later.</p>
 
       <div class="download">
         <div>
@@ -778,8 +784,8 @@ footer .links a:hover { color: var(--ink); }
       <ol class="get-steps">
         <li>
           <h3>Install the tools.</h3>
-          <p>Install Apple’s Command Line Tools for Xcode 26 or later. Skip this if you have Xcode 26 or later.</p>
-          <div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>xcode-select --install</code></pre></div>
+          <p>Install full Xcode 26.6 or later for the app and its Clock widget. In Xcode Settings › Locations, select it under Command Line Tools, then check the active version.</p>
+          <div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><code>xcodebuild -version</code></pre></div>
         </li>
         <li>
           <h3>Build it.</h3>

@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 
 CONFIG="${CONFIG:-release}"
 if [[ "${ARCHS:-arm64}" != "arm64" ]]; then
-  echo "Snaptic 0.5 packages only arm64. Intel Macs use Snaptic 0.4.0." >&2
+  echo "Snaptic packages only arm64. Intel Macs use Snaptic 0.4.0." >&2
   exit 1
 fi
 FLAGS=(-c "$CONFIG" --arch arm64)
@@ -26,6 +26,17 @@ if [[ "${RELEASE_BUNDLE:-0}" == "1" && "$IDENTITY" != "-" ]]; then
   echo "RELEASE_BUNDLE=1 builds an unsigned bundle; don't combine it with SIGN_IDENTITY." >&2
   exit 1
 fi
+
+CLOCK_HOST_ID="${CLOCK_HOST_ID:-app.snaptic.Snaptic}"
+export CLOCK_HOST_ID
+if [[ "$CLOCK_HOST_ID" == org.snapticqa.ClockPreview && ( "$IDENTITY" != "-" || "${RELEASE_BUNDLE:-0}" == 1 || "${INSTALL:-0}" == 1 ) ]]; then
+  echo "The isolated preview is ad hoc only and installs only through the guest runbook." >&2; exit 1
+fi
+./scripts/build-widget.sh
+WIDGET_OUT="build/clock-widget/$CLOCK_HOST_ID"
+WIDGET="$WIDGET_OUT/derived/Build/Products/Release/ClockWidget.appex"
+RIGHTS="$WIDGET_OUT/ClockWidget.entitlements"
+sed "s/app.snaptic.Snaptic.ClockWidgetState/$CLOCK_HOST_ID.ClockWidgetState/" Extensions/ClockWidget/ClockWidget.entitlements > "$RIGHTS"
 
 echo "==> Compiling ($CONFIG)"
 swift build "${FLAGS[@]}"
@@ -91,6 +102,14 @@ assemble() {
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   cp "$BIN_DIR/Snaptic" "$app/Contents/MacOS/Snaptic"
   cp Resources/Info.plist "$app/Contents/Info.plist"
+  mkdir -p "$app/Contents/PlugIns"
+  ditto "$WIDGET" "$app/Contents/PlugIns/ClockWidget.appex"
+  # The same intent type is linked into the SwiftPM host and the extension as Snaptic.SnapticClockAppearance.
+  ditto "$WIDGET/Contents/Resources/Metadata.appintents" "$app/Contents/Resources/Metadata.appintents"
+  if [[ "$CLOCK_HOST_ID" == org.snapticqa.ClockPreview ]]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $CLOCK_HOST_ID" -c 'Set :CFBundleDisplayName Snaptic Clock Preview' \
+      -c 'Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 snaptic-clock-preview' -c 'Delete :SUFeedURL' -c 'Delete :SUPublicEDKey' "$app/Contents/Info.plist"
+  fi
   cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
   # MIT asks that the notices travel with the bundled code (Sparkle in release builds).
   cp THIRD_PARTY_NOTICES.md "$app/Contents/Resources/THIRD_PARTY_NOTICES.md"
@@ -99,6 +118,10 @@ assemble() {
 check_weak_link "$BIN_DIR/Snaptic"
 
 APP="build/Snaptic.app"
+if [[ "$CLOCK_HOST_ID" == org.snapticqa.ClockPreview ]]; then
+  mkdir -p build/clock-preview
+  APP="build/clock-preview/Snaptic Clock Preview.app"
+fi
 echo "==> Assembling $APP"
 assemble "$APP"
 
@@ -107,6 +130,7 @@ echo "==> Signing (identity: $IDENTITY)"
 # (DYLD_INSERT_LIBRARIES) into Snaptic and inheriting its Accessibility and
 # Screen Recording permissions. Never add entitlements that weaken it.
 if [[ "$IDENTITY" == "-" ]]; then
+  codesign --force --options runtime --entitlements "$RIGHTS" --sign - "$APP/Contents/PlugIns/ClockWidget.appex"
   codesign --force --options runtime --sign - "$APP"
 else
   # A real identity has a Team ID, so library validation accepts a Sparkle signed by the same team. Inside out, no
@@ -115,8 +139,10 @@ else
   TIMESTAMP=(--timestamp=none)
   [[ "$IDENTITY" == "Developer ID Application: "* ]] && TIMESTAMP=(--timestamp)
   SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
-  for item in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE" "$APP"; do
-    codesign --force --options runtime "${TIMESTAMP[@]}" --sign "$IDENTITY" "$item"
+  for item in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE" "$APP/Contents/PlugIns/ClockWidget.appex" "$APP"; do
+    EXTRA=()
+    if [[ "$item" == *.appex ]]; then EXTRA=(--entitlements "$RIGHTS"); fi
+    codesign --force --options runtime "${TIMESTAMP[@]}" ${EXTRA[@]+"${EXTRA[@]}"} --sign "$IDENTITY" "$item"
   done
 fi
 codesign --verify --strict --deep "$APP"
@@ -133,6 +159,12 @@ if grep -q '<key>' <<< "$ENTITLEMENTS"; then
   exit 1
 fi
 
+if [[ "$IDENTITY" == "-" ]]; then
+  python3 scripts/verify-clock-bundle.py "$APP" "$CLOCK_HOST_ID" --signed
+else
+  python3 scripts/verify-clock-bundle.py "$APP" "$CLOCK_HOST_ID" --sparkle --signed
+fi
+
 if [[ "${RELEASE_BUNDLE:-0}" == "1" ]]; then
   # E3: the same binary with Sparkle embedded, never run or signed here (CI's sign job signs it; rehearse signs a
   # copy ad hoc on every push).
@@ -141,6 +173,7 @@ if [[ "${RELEASE_BUNDLE:-0}" == "1" ]]; then
   mkdir -p build/release
   assemble "$RELEASE_APP"
   embed_sparkle "$RELEASE_APP"
+  python3 scripts/verify-clock-bundle.py "$RELEASE_APP" "$CLOCK_HOST_ID" --sparkle
 fi
 
 if [[ "${INSTALL:-0}" == "1" ]]; then

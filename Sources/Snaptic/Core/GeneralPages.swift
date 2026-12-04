@@ -117,6 +117,11 @@ private struct GeneralPageContent: View {
     /// the open sheet.
     private func act(on card: NewModuleCard) {
         let id = GeneralCardRules.module(of: card)
+        if id == .clock {
+            host.setEnabled(true, .clock)
+            shell.go(to: SettingsLocation(root: id.rawValue))
+            return
+        }
         var config = GeneralCardRules.dismissing(card, in: modules.value)
         if card != .awakeMigrated { config.setEnabled(true, for: id) }
         modules.value = config
@@ -253,6 +258,7 @@ private struct NewModuleCardView: View {
         case .awake: return L("New: Awake")
         case .awakeMigrated: return L("Your display sleep setting moved to Awake.")
         case .hiddenIcons: return L("New: Hidden Icons")
+        case .clock: return L("New: Clock")
         case .dockPreviews: return L("New: Dock Previews")
         }
     }
@@ -263,6 +269,7 @@ private struct NewModuleCardView: View {
         case .awake: return L("Keep your Mac awake for a while, or whenever you choose.")
         case .awakeMigrated: return L("Awake now keeps your Mac awake while the displays you chose are connected.")
         case .hiddenIcons: return L("Hide the menu bar icons you don’t need behind an arrow, and open them from the Snaptic menu.")
+        case .clock: return L("Add a clock to your desktop or widget gallery.")
         case .dockPreviews: return L("See an app’s windows when you point at it in the Dock, and click one to bring it forward.")
         }
     }
@@ -273,6 +280,7 @@ private struct NewModuleCardView: View {
         case .awake: return L("Turn On Awake")
         case .awakeMigrated: return L("Show Awake")
         case .hiddenIcons: return L("Turn On Hidden Icons")
+        case .clock: return L("Turn On Clock")
         case .dockPreviews: return L("Turn On Dock Previews")
         }
     }

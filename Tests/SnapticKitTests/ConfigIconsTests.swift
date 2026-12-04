@@ -210,7 +210,7 @@ final class ConfigIconsTests: XCTestCase {
     // MARK: Backup (H7)
 
     func testIconsIsABackupSection() {
-        XCTAssertEqual(KitBackup.sections, ["switcher", "modules", "displays", "awake", "icons", "dock"])
+        XCTAssertEqual(KitBackup.sections, ["switcher", "modules", "displays", "awake", "icons", "dock", "clock"])
         XCTAssertEqual(KitBackup.iconsSection, "icons")
         XCTAssertNotNil(KitBackup.allowedPaths["icons"])
     }

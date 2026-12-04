@@ -12,7 +12,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let relauncher = Relauncher()
     private lazy var permissions = PermissionFlow(relauncher: relauncher)
     private let spawner = HelperSpawner()
+    private var pendingClockURL = false
     private var host: ModuleHost?
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let id = ClockIdentity(bundleID: Bundle.main.bundleIdentifier), urls.contains(where: id.accepts) else { return }
+        if let host { host.settingsWindow.requestClockWidget() } else { pendingClockURL = true }
+    }
     private var safeMode = SafeModeState.off
     private var signalSources: [DispatchSourceSignal] = []
     private var lock = InstanceLock()
@@ -106,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                awakeRunning: { [weak host] in host?.isRunning(.awake) ?? false },
                                openAwakeSettings: { [weak host] in host?.openSettings(page: SettingsRootID.awake) })
         host.bootstrap()
+        if pendingClockURL { pendingClockURL = false; host.settingsWindow.requestClockWidget() }
         // 0.3.1 Part E: Sparkle, when this build carries it (the host's own; created in GUI mode only).
         host.startUpdater()
 

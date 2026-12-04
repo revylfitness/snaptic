@@ -44,6 +44,12 @@ package struct ModulePreferences: Codable, Equatable, Sendable {
     /// (Awake's own icon → Show When Active) runs in `ModulesConfig.init(from:)`.
     package init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        if decoder.codingPath.last?.stringValue == ModuleID.clock.rawValue {
+            enabled = (try? c.decode(Bool.self, forKey: .enabled)) == true
+            presence = (try? c.decode(MenuPresence.self, forKey: .presence)) == .inSnapticMenu ? .inSnapticMenu : .hidden
+            symbol = ""
+            return
+        }
         enabled = c.lossy(.enabled, true)
         let legacy = MenuPresence(legacy: c.lossy(.placement, .shared),
                                   hideWithoutExternalDisplay: c.lossy(.hideWithoutExternalDisplay, false))
@@ -227,6 +233,7 @@ package struct ModulesConfig: ConfigModel {
         case .windowSwitcher, .displays: return ModulePreferences(enabled: true, presence: .inSnapticMenu)
         case .awake: return ModulePreferences(enabled: true, presence: .ownIconWhenActive)
         case .hiddenIcons, .dockPreviews: return ModulePreferences(enabled: false, presence: .inSnapticMenu)
+        case .clock: return ModulePreferences(enabled: false, presence: .hidden)
         }
     }
 
@@ -278,6 +285,7 @@ package struct ModulesConfig: ConfigModel {
         // 0.4 H10: turning Hidden Icons on clears its "New: Hidden Icons" card.
         if id == .hiddenIcons && enabled { newModuleCards.removeAll { $0 == .hiddenIcons } }
         // 0.5 §4.20: turning Dock Previews on clears its "New: Dock Previews" card. Its presence never changes (D2-29).
+        if id == .clock && enabled { newModuleCards.removeAll { $0 == .clock } }
         if id == .dockPreviews && enabled { newModuleCards.removeAll { $0 == .dockPreviews } }
     }
 

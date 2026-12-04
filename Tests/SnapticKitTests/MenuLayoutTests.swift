@@ -573,7 +573,7 @@ final class MenuLayoutTests: XCTestCase {
 
     func testDockPreviewsShortTitle() {
         XCTAssertEqual(ModuleID.dockPreviews.shortTitle, "Dock")
-        XCTAssertEqual(ModuleID.allCases.map(\.shortTitle), ["Switcher", "Displays", "Awake", "Icons", "Dock"])
+        XCTAssertEqual(ModuleID.allCases.map(\.shortTitle), ["Switcher", "Displays", "Awake", "Icons", "Dock", "Clock"])
     }
 
     /// H1: whatever is stored, Dock Previews never gets an icon of its own; an own-icon value reads as its fallback.

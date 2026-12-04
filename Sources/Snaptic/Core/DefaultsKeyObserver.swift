@@ -4,23 +4,27 @@ import Foundation
 /// String KVO treats "." as a key-path separator, so keys must not contain dots.
 final class DefaultsKeyObserver: NSObject, @unchecked Sendable {
     private let key: String
-    private let onChange: @Sendable () -> Void
+    private let onChange: @Sendable (Any?) -> Void
     private let lock = NSLock()
     private var observing = false
 
     /// Returns nil for a key containing a dot (it would never fire).
-    init?(key: String, onChange: @escaping @Sendable () -> Void) {
+    convenience init?(key: String, onChange: @escaping @Sendable () -> Void) {
+        self.init(key: key, changedValue: { _ in onChange() })
+    }
+
+    init?(key: String, changedValue: @escaping @Sendable (Any?) -> Void) {
         guard !key.isEmpty, !key.contains(".") else { return nil }
         self.key = key
-        self.onChange = onChange
+        self.onChange = changedValue
         super.init()
-        UserDefaults.standard.addObserver(self, forKeyPath: key, options: [], context: nil)
+        UserDefaults.standard.addObserver(self, forKeyPath: key, options: [.new], context: nil)
         observing = true
     }
 
     override func observeValue(forKeyPath keyPath: String?, of object: Any?,
                                change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
-        onChange()   // any thread; the closure hops to main
+        onChange(change?[.newKey])   // any thread; the closure hops to main
     }
 
     /// Idempotent.

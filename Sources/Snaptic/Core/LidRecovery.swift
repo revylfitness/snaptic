@@ -129,7 +129,7 @@ enum LidJournalStore {
     static let name = "lid.json"
 
     private static func files() -> JournalFiles? {
-        AccountPaths.home.map { JournalFiles(directory: $0 + "/Library/Application Support/Snaptic/awake") }
+        AccountPaths.home.map { JournalFiles(directory: AccountPaths.supportPath(home: $0) + "/awake") }
     }
 
     /// The journal (`AwakeLidJournal.parse`: a file that can't be read as one is `unreadable`, still Snaptic's, so

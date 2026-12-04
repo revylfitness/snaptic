@@ -2,13 +2,13 @@
 
 The complete manual for Snaptic: every setting, command, safety rule, and limitation. For a quick overview, see the [README](../README.md).
 
-A free, open-source menu bar toolkit for macOS: a Windows-style **window switcher**, a set of **display utilities**, **Awake**, which keeps your Mac awake when you want it to, **Hidden Icons**, which tucks the menu bar icons you don’t need behind an arrow, and **Dock Previews**, which shows an app’s windows when you point at it in the Dock. Turn on only the parts you want; everything else stays off and costs nothing.
+A free, open-source menu bar toolkit for macOS: a Windows-style **window switcher**, a set of **display utilities**, **Awake**, which keeps your Mac awake when you want it to, **Hidden Icons**, which tucks the menu bar icons you don’t need behind an arrow, and **Dock Previews**, which shows an app’s windows when you point at it in the Dock. **Clock** adds a desktop clock and widgets. Turn on only the parts you want; everything else stays off and costs nothing.
 
 **Website:** [snaptic.dev](https://snaptic.dev)
 
-Snaptic is MIT-licensed and written from scratch in Swift by revyl fitness technology, Inc. It isn’t affiliated with or derived from AltTab, BetterDisplay, MonitorControl, Lunar, Amphetamine, or Insomnia; it’s an independent take on the same ideas, with everything included and nothing behind a paywall. Hidden Icons follows the design of [Hidden Bar](https://github.com/dwarvesf/hidden) (MIT) in its own code, and isn’t affiliated with it either. Dock Previews follows ideas from [DockDoor](https://github.com/ejbills/DockDoor) (GPL-3.0) in its own code; it shares no code with it and isn’t affiliated with it. Third-party credits are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). What changed is in the release notes for [0.5.1](design/0.5/RELEASE-NOTES-0.5.1.md), [0.4.0](design/0.4/RELEASE-NOTES-0.4.0.md), [0.3.1](design/0.3.1/RELEASE-NOTES-0.3.1.md), and [0.3](design/0.3/RELEASE-NOTES-0.3.md).
+Snaptic is MIT-licensed and written from scratch in Swift by revyl fitness technology, Inc. It isn’t affiliated with or derived from AltTab, BetterDisplay, MonitorControl, Lunar, Amphetamine, or Insomnia; it’s an independent take on the same ideas, with everything included and nothing behind a paywall. Hidden Icons follows the design of [Hidden Bar](https://github.com/dwarvesf/hidden) (MIT) in its own code, and isn’t affiliated with it either. Dock Previews follows ideas from [DockDoor](https://github.com/ejbills/DockDoor) (GPL-3.0) in its own code; it shares no code with it and isn’t affiliated with it. Third-party credits are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). What changed is in the release notes for [0.6.0](design/0.6/RELEASE-NOTES-0.6.0.md), [0.5.1](design/0.5/RELEASE-NOTES-0.5.1.md), [0.4.0](design/0.4/RELEASE-NOTES-0.4.0.md), [0.3.1](design/0.3.1/RELEASE-NOTES-0.3.1.md), and [0.3](design/0.3/RELEASE-NOTES-0.3.md).
 
-- [Modules](#modules) · [Settings](#settings) · [Window Switcher](#window-switcher) · [Displays](#displays) · [Awake](#awake) · [Hidden Icons](#hidden-icons) · [Dock Previews](#dock-previews) · [Safety](#safety)
+- [Modules](#modules) · [Settings](#settings) · [Window Switcher](#window-switcher) · [Displays](#displays) · [Awake](#awake) · [Hidden Icons](#hidden-icons) · [Dock Previews](#dock-previews) · [Clock](#clock) · [Safety](#safety)
 - [Permissions](#permissions) · [Command line](#command-line) · [Hidden kill switches](#hidden-kill-switches) · [Install and build](#install-and-build) · [Updates](#updates)
 - [Privacy and security](#privacy-and-security) · [Upgrading and downgrading](#upgrading-and-downgrading) · [Troubleshooting](#troubleshooting) · [Known limitations](#known-limitations) · [Not included](#not-included) · [How it works](#how-it-works)
 
@@ -21,8 +21,9 @@ Snaptic is MIT-licensed and written from scratch in Swift by revyl fitness techn
 | **Awake** | Keeps your Mac awake for a while, until a time, while an app runs, until downloads and tasks finish, or automatically when conditions you choose are met. A free replacement for Amphetamine and Insomnia that needs no administrator password, except for opt-in lid-closed mode, which asks for one each time. |
 | **Hidden Icons** | Hide the menu bar icons you don’t need behind an arrow. Click the arrow to hide the icons to its left, click again to show them, or open one from the Snaptic menu without showing them all. A free replacement for Hidden Bar. |
 | **Dock Previews** | Point at an app in the Dock to see its windows, including minimized and hidden ones, and click one to bring it forward. Close, minimize, hide, or quit from the preview, with the pointer or with ⌘W, ⌘M, ⌘H, and ⌘Q. |
+| **[Clock](#clock)** | Show the time on the desktop, in widgets, or both. Choose where the desktop clock appears during a presentation. |
 
-Each module can be turned on or off on its own: in **Settings › General › Choose what Snaptic does**, or with the switch at the top of the module’s own page (“Use Window Switcher”, “Use Displays”, “Use Awake”, “Use Hidden Icons”, “Use Dock Previews”). A module that is off runs nothing: no event taps, timers, observers, IOKit handles, power assertions, private-API calls, helper processes, or permission prompts. Inside Displays and Awake, each feature has its own switch where the feature is used, and anything that’s off costs nothing either.
+Each module can be turned on or off on its own: in **Settings › General › Choose what Snaptic does**, or with the switch at the top of the module’s own page (“Use Window Switcher”, “Use Displays”, “Use Awake”, “Use Hidden Icons”, “Use Dock Previews”, “Use Clock”). A module that is off runs nothing: no event taps, timers, observers, IOKit handles, power assertions, private-API calls, helper processes, or permission prompts. Inside Displays and Awake, each feature has its own switch where the feature is used, and anything that’s off costs nothing either.
 
 - **First launch:** onboarding asks which modules you want, then asks only for the permissions those need, and whether Snaptic should keep itself up to date (**Check Automatically** or **Not Now**). It picks up where it left off if macOS makes Snaptic relaunch.
 - **Upgrading from 0.3.2 or later:** Snaptic updates itself, and none of your settings change. You’ll see Dock Previews as a new, off module. A “New: Dock Previews” card in General offers **Turn On Dock Previews**; coming from 0.3.x, a “New: Hidden Icons” card shows too, and the app has a new icon. The Window Switcher now also shows thumbnails of minimized windows and windows on other Spaces where macOS allows it (see [Upgrading and downgrading](#upgrading-and-downgrading)).
@@ -32,7 +33,7 @@ Each module can be turned on or off on its own: in **Settings › General › Ch
 
 ## Settings
 
-Settings has nine pages in its sidebar: [General](#general), [Menu Bar](#menu-bar), [Window Switcher](#window-switcher), [Displays](#displays) (with its own sub-pages), [Awake](#awake), [Hidden Icons](#hidden-icons), [Dock Previews](#dock-previews), [Permissions](#permissions), and About. The search field at the top of the sidebar finds any setting, including the ones in **Advanced…** sheets, and highlights it on its page. Every page that has a (?) button links to its section of the README, which links on to the matching section here.
+Settings has ten pages in its sidebar: [General](#general), [Menu Bar](#menu-bar), [Window Switcher](#window-switcher), [Displays](#displays) (with its own sub-pages), [Awake](#awake), [Hidden Icons](#hidden-icons), [Dock Previews](#dock-previews), [Clock](#clock), [Permissions](#permissions), and About. The search field at the top of the sidebar finds any setting, including the ones in **Advanced…** sheets, and highlights it on its page. Every page that has a (?) button links to its section of the README, which links on to the matching section here.
 
 Most pages show the settings people change often and keep the rest in an **Advanced…** sheet at the bottom. Every slider has a value field you can type into, and a reset button when it has a default. **Restore Defaults…** on a page or sheet resets only that page’s settings.
 
@@ -899,12 +900,12 @@ Replace the identifiers and the two UUIDs with your own (`uuidgen`), and list th
 
 ### Requirements
 
-- Snaptic 0.5 requires a Mac with Apple silicon running macOS Tahoe 26.0 or later. In **Apple menu › About This Mac**, look for an Apple M-series chip.
-- To build: Xcode 26 or later, or its Command Line Tools. CI uses Xcode 26.6 for the Apple silicon release build.
+- Snaptic 0.6 requires a Mac with Apple silicon running macOS Tahoe 26.0 or later. In **Apple menu › About This Mac**, look for an Apple M-series chip.
+- To build the app and widget: install full Xcode 26.6 or later. The standalone Command Line Tools do not include the widget build tools. CI uses Xcode 26.6.
 
 ### Download
 
-On an Intel Mac, including one running Tahoe, or on macOS 14 Sonoma or 15 Sequoia, download **[Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0)** (macOS 14 or later). Its updater checks both the chip and the minimum OS in the signed feed, so it won’t offer 0.5 on those Macs.
+On an Intel Mac, including one running Tahoe, or on macOS 14 Sonoma or 15 Sequoia, download **[Snaptic 0.4.0](https://github.com/revylfitness/snaptic/releases/tag/v0.4.0)** (macOS 14 or later). Its updater checks both the chip and the minimum OS in the signed feed, so it won’t offer 0.5 or 0.6 on those Macs.
 
 On Apple silicon with macOS 26 or later, grab `Snaptic.dmg` from the [latest release](https://github.com/revylfitness/snaptic/releases/latest), open it, and drag Snaptic onto the Applications folder next to it. `Snaptic.zip` holds the same app if you’d rather unzip it. Releases are built by GitHub Actions from the tagged commit.
 
@@ -934,7 +935,7 @@ Leave out `INSTALL=1` to build only (`build/Snaptic.app`). The app is packaged f
 
 GitHub Actions compiles every push and pull request, without any signing secrets. Every push also rehearses a release without secrets: it signs the release bundle ad hoc, makes the disk image, runs the self-tests with Sparkle loaded, and builds and checks a signed feed with a throwaway update key, so a release tag adds only the Developer ID signature, notarization and the real keys. Pushes to `main` also upload an ad-hoc signed `Snaptic-adhoc` build as a workflow artifact; it doesn’t contain Sparkle, so it can’t update itself, and macOS will warn before opening it. To make the disk image from a local build, run `./scripts/make-dmg.sh` after `build-app.sh`. Pull requests and manual runs never publish a downloadable app.
 
-**Releases** are built only from a version tag (`vX.Y.Z`) on `main`. The same compiled app gets Sparkle added, is signed with the Developer ID certificate and the hardened runtime (no entitlements), and is notarized and stapled, both as `Snaptic.zip` and as `Snaptic.dmg`. Signing and publishing run in two separate GitHub environments, each limited to version tags and each needing the owner’s approval for every run. A separate job adds a build-provenance attestation to the signed zip and disk image. Verify that a download came from this workflow at its release tag:
+**Releases** are built only from a version tag (`vX.Y.Z`) on `main`. The same compiled app gets Sparkle added, is signed with the Developer ID certificate and the hardened runtime, and is notarized and stapled, both as `Snaptic.zip` and as `Snaptic.dmg`. The host has no entitlements. The Clock widget runs in a sandbox and has read-only access to its Clock state preference domain. Signing and publishing run in two separate GitHub environments, each limited to version tags and each needing the owner’s approval for every run. A separate job adds a build-provenance attestation to the signed zip and disk image. Verify that a download came from this workflow at its release tag:
 
 ```bash
 gh attestation verify Snaptic.zip --repo revylfitness/snaptic \
@@ -1063,6 +1064,8 @@ Nothing Awake reads leaves your Mac, and none of it needs a permission.
 **Startup checks.** Snaptic runs one copy at a time, accepts only its own launch arguments, and reads settings from its own preferences. It refuses a `HOME` that differs from your account’s home directory or environment variables that change the runtime, including `DYLD_*`, `OBJC_*`, `NS*`, `CF*`, and `Malloc*`. The allocator exception is the pair `MallocNanoZone=1` and `MallocSpaceEfficient=1` that macOS Tahoe supplies when you choose **Quit & Reopen** in Screen Recording settings.
 
 ## Upgrading and downgrading
+
+**0.5.1 → 0.6.0.** Clock starts off. To use it, open **Settings → Clock → Use Clock**. Add widgets separately in **Edit Widgets**. Existing standalone BigClock widgets stay where they are.
 
 **0.4.0 → 0.5.1.** On a supported Mac, open Settings → About and choose **Check for Updates…**. Dock Previews starts off: a “New: Dock Previews” card in General offers **Turn On Dock Previews** or **Not Now**.
 
@@ -1230,3 +1233,13 @@ Snaptic uses private macOS functions where no public one exists. Every one is lo
 ## License
 
 MIT. See [LICENSE](../LICENSE) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+## Clock
+
+Turn on **Use Clock** in Settings. **On the Desktop** starts at Medium (30% of the usable width). Use a preset or **Move Clock…**; drag or use the arrow keys (Shift moves ten points). **Done** or Return saves. **Cancel** or Escape restores the previous position. Pick a different position or layout for each identified monitor. If a selected monitor is missing, **Use Main Display for Now** is temporary.
+
+**As a Widget** and **Both** let placed Snaptic Clock widgets tell the time. Add one from the desktop’s **Edit Widgets** gallery and choose **Edit Widget** to style each one independently. An inactive widget links to Clock settings. Opening that link changes nothing; **Enable Widget** requests widget-only mode when Clock is off or adds the widget to the desktop mode. WidgetKit controls the timing of changes. Quitting Snaptic closes desktop clocks and keeps the last committed widget eligibility.
+
+Before you present, choose **Hide All** or **Only on Private Displays**. The latter can keep the clock on a uniquely identified monitor you allow. Anyone viewing that monitor can see its clock. Choose **Show Normally** to restore. This setting is remembered on this Mac and does not hide widgets; remove or disable a placed widget separately if needed. Clock requests no screen capture permission.
+
+Clock’s menu tab is off by default. Add it in **Settings › Menu Bar**. With command-line control enabled and Clock on, use `snaptic clock status --json` or `snaptic clock show desktop|widget|both`. The status reports eligibility, not how many widgets macOS has placed. Existing BigClock widgets and the standalone app can stay installed.

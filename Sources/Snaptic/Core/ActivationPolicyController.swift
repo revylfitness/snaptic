@@ -36,6 +36,7 @@ import SnapticKit
         case updater
         case confirm
         case pip
+        case clockMove
         case awakePanel
         case launch
     }

@@ -23,6 +23,8 @@ package enum MigrationID: String, CaseIterable, Sendable {
     /// 0.5 §4.20: the "New: Dock Previews" decision for upgraders was made (recorded on every install's first 0.5
     /// launch; `ModuleHost.runMigrations` calls it from A8).
     case dockCard = "dockCard.v1"
+    /// 0.6: the optional Clock card was offered once.
+    case clockCard = "clockCard.v1"
 }
 
 extension MigrationLedger {

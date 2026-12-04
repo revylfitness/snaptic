@@ -702,3 +702,16 @@ Sources/Snaptic/Dock/DockMenuRows.swift	lead	L	-	-
 Sources/Snaptic/Dock/UI/DockPage.swift	lead	L	-	-
 Sources/Snaptic/Dock/UI/DockAdvancedSheet.swift	lead	L	-	-
 Sources/Snaptic/Dock/DockCLI.swift	lead	L	-	-
+Sources/Snaptic/Clock/ClockDesktop.swift	lead	L	-	-
+Sources/Snaptic/Clock/ClockModule.swift	lead	L	-	-
+Sources/Snaptic/Clock/ClockPage.swift	lead	L	-	-
+Sources/Snaptic/Clock/ClockPersistence.swift	lead	L	-	-
+Sources/Snaptic/Clock/ClockTopology.swift	lead	L	-	-
+Sources/Snaptic/Clock/Face/ClockFace.swift	lead	L	-	-
+Sources/Snaptic/Clock/Face/SnapticClockAppearance.swift	lead	L	-	-
+Sources/SnapticKit/Clock/ClockConfig.swift	lead	L	-	-
+Sources/SnapticKit/Clock/ClockTransaction.swift	lead	L	-	-
+Sources/SnapticKit/Clock/Shared/ClockValues.swift	lead	L	-	-
+Extensions/ClockWidget/ClockWidget.swift	lead	L	-	-
+Sources/SnapticKit/Controls/ClockPageControls.swift	lead	L	-	-
+Tests/SnapticKitTests/ClockIntegrationRulesTests.swift	lead	L	-	-

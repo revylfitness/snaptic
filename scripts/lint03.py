@@ -522,10 +522,10 @@ def self_check_031():
              "publish": ["Release notes", "Sparkle tools", "Generate the appcast",
                          "Verify the appcast against the pinned key"]}
 
-    def chain(needs="[kit-linux, build]", rehearsed="echo same", order="for item in a b; do"):
+    def chain(needs="[kit-linux, build]", rehearsed="echo same", order=SIGN_ORDER):
         text = "on:\n  push:\njobs:\n  kit-linux:\n    steps:\n      - run: echo\n  build:\n    steps:\n      - run: echo\n"
         text += f"  sign:\n    needs: {needs}\n    steps:\n      - name: Sign the app\n        run: |\n"
-        text += "          for item in a b; do\n            echo $item\n          done\n"
+        text += f"          {SIGN_ORDER}\n            echo $item\n          done\n"
         for job in ("sign", "publish", "rehearse"):
             if job != "sign":
                 text += f"  {job}:\n    needs: build\n    steps:\n"
@@ -958,6 +958,7 @@ SHELL_ENV = {"SHELLOPTS", "BASHOPTS", "BASH_ENV", "ENV"}
 REHEARSED = [("sign", "Check the bundle and Sparkle"), ("sign", "Build the disk image"), ("publish", "Release notes"),
              ("publish", "Sparkle tools"), ("publish", "Generate the appcast"),
              ("publish", "Verify the appcast against the pinned key")]
+SIGN_ORDER = 'for item in "$FW/Versions/B/Autoupdate" "$FW/Versions/B/Updater.app" "$FW" "$EXT" "$APP"; do'
 SIGN_LOOP = re.compile(r"^\s*for item in [^\n]*; do$", re.M)
 SET_X = re.compile(r"\bset\s+(?:-[A-Za-z]*x[A-Za-z]*|-o\s+xtrace)\b|\b(?:ba)?sh\s+-[A-Za-z]*x")
 FORBIDDEN_TRIGGERS = {"pull_request_target", "workflow_run"}
@@ -1143,7 +1144,7 @@ def release_chain_problems(path, jobs):
         elif step_run(rehearse, name) != original:
             problems.append(f"{path}: rehearse's {name!r} must run exactly {job}'s script (r3 C3-3)")
     loop = SIGN_LOOP.search(step_run(jobs["sign"], "Sign the app") or "")
-    if loop is None or loop.group(0).strip() not in (step_run(rehearse, "Sign the app (ad hoc)") or ""):
+    if loop is None or loop.group(0).strip() != SIGN_ORDER or SIGN_ORDER not in (step_run(rehearse, "Sign the app (ad hoc)") or ""):
         problems.append(f"{path}: rehearse's 'Sign the app (ad hoc)' must sign in sign's order (r3 C3-3)")
     return problems
 

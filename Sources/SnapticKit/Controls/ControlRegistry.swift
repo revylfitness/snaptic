@@ -200,6 +200,7 @@ package enum ControlRegistry {
             IconsSectionsPageControls.self,
             IconsMenuRowsControls.self,
             IconsItemsControls.self,
+            ClockPageControls.self,
             DockPageControls.self,
             DockAdvancedSheetControls.self,
             DockMenuRowsControls.self,

@@ -55,8 +55,8 @@ import SnapticShims
                 status = .failed(L("Your account’s home folder couldn’t be found."))
                 return
             }
-            directory = KitControl.socketDirectory(home: home)
-            path = KitControl.socketPath(home: home)
+            directory = AccountPaths.supportPath(home: home) + "/control"
+            path = AccountPaths.supportPath(home: home) + "/control/snaptic.sock"
         }
         guard KitControl.isUsableSocketPath(path) else {
             status = .failed(L("The path to Snaptic’s socket is too long for macOS."))

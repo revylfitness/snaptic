@@ -2,6 +2,9 @@
 build/
 .swiftpm/
 *.xcodeproj/
+!Extensions/ClockWidget/ClockWidget.xcodeproj/
+Extensions/ClockWidget/ClockWidget.xcodeproj/project.xcworkspace/
+Extensions/ClockWidget/ClockWidget.xcodeproj/xcuserdata/
 DerivedData/
 .DS_Store
 __pycache__/

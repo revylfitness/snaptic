@@ -69,6 +69,20 @@ import SnapticKit
         onExternalChange?(old, new)
     }
 
+    /// Clock transactions must replace and verify persistent bytes even if the cached model matches.
+    func writeVerified(_ proposed: T) -> Bool {
+        guard let bytes = try? JSONEncoder().encode(proposed) else { return false }
+        pendingSave?.cancel()
+        pendingSave = nil
+        applyingExternal = true
+        if value != proposed { value = proposed }
+        applyingExternal = false
+        UserDefaults.standard.set(bytes, forKey: key)
+        guard UserDefaults.standard.synchronize(), Self.persistentData(forKey: key) == bytes else { return false }
+        lastWritten = bytes
+        return true
+    }
+
     /// Writes any pending change now (quit, stop).
     func flush() { save(force: false) }
 

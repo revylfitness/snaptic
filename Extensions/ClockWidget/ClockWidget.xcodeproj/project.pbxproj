@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{ archiveVersion=1; classes={}; objectVersion=56; objects={
+CC0000000000000000000014 = {isa=PBXFileReference; lastKnownFileType=sourcecode.swift; path="ClockWidget.swift"; sourceTree=SOURCE_ROOT;};
+CC000000000000000000001E = {isa=PBXBuildFile; fileRef=CC0000000000000000000014;};
+CC0000000000000000000015 = {isa=PBXFileReference; lastKnownFileType=sourcecode.swift; path="../../Sources/SnapticKit/Clock/Shared/ClockValues.swift"; sourceTree=SOURCE_ROOT;};
+CC000000000000000000001F = {isa=PBXBuildFile; fileRef=CC0000000000000000000015;};
+CC0000000000000000000016 = {isa=PBXFileReference; lastKnownFileType=sourcecode.swift; path="../../Sources/Snaptic/Clock/Face/ClockFace.swift"; sourceTree=SOURCE_ROOT;};
+CC0000000000000000000020 = {isa=PBXBuildFile; fileRef=CC0000000000000000000016;};
+CC0000000000000000000017 = {isa=PBXFileReference; lastKnownFileType=sourcecode.swift; path="../../Sources/Snaptic/Clock/Face/SnapticClockAppearance.swift"; sourceTree=SOURCE_ROOT;};
+CC0000000000000000000021 = {isa=PBXBuildFile; fileRef=CC0000000000000000000017;};
+CC0000000000000000000009 = {isa=PBXFileReference; explicitFileType="wrapper.app-extension"; path=ClockWidget.appex; sourceTree=BUILT_PRODUCTS_DIR;};
+CC0000000000000000000002 = {isa=PBXGroup; children=(CC0000000000000000000014, CC0000000000000000000015, CC0000000000000000000016, CC0000000000000000000017, CC0000000000000000000003);sourceTree="<group>";};
+CC0000000000000000000003 = {isa=PBXGroup; name=Products; children=(CC0000000000000000000009);sourceTree="<group>";};
+CC0000000000000000000004 = {isa=PBXSourcesBuildPhase; buildActionMask=2147483647; files=(CC000000000000000000001E, CC000000000000000000001F, CC0000000000000000000020, CC0000000000000000000021);runOnlyForDeploymentPostprocessing=0;};
+CC0000000000000000000005 = {isa=PBXNativeTarget; buildConfigurationList=CC0000000000000000000007; buildPhases=(CC0000000000000000000004);buildRules=(); dependencies=(); name=ClockWidget; productName=ClockWidget; productReference=CC0000000000000000000009; productType="com.apple.product-type.app-extension";};
+CC0000000000000000000006 = {isa=XCConfigurationList; buildConfigurations=(CC000000000000000000000A, CC000000000000000000000B);defaultConfigurationIsVisible=0; defaultConfigurationName=Release;};
+CC000000000000000000000A = {isa=XCBuildConfiguration; buildSettings={SDKROOT=macosx; MACOSX_DEPLOYMENT_TARGET=26.0; ARCHS=arm64; SWIFT_VERSION=5.0;}; name=Debug;};
+CC000000000000000000000B = {isa=XCBuildConfiguration; buildSettings={SDKROOT=macosx; MACOSX_DEPLOYMENT_TARGET=26.0; ARCHS=arm64; SWIFT_VERSION=5.0;}; name=Release;};
+CC0000000000000000000007 = {isa=XCConfigurationList; buildConfigurations=(CC000000000000000000000C, CC000000000000000000000D);defaultConfigurationIsVisible=0; defaultConfigurationName=Release;};
+CC000000000000000000000C = {isa=XCBuildConfiguration; buildSettings={APPLICATION_EXTENSION_API_ONLY=YES; CODE_SIGNING_ALLOWED=NO; GENERATE_INFOPLIST_FILE=YES; INFOPLIST_FILE=Info.plist; INFOPLIST_KEY_CFBundleDisplayName="Snaptic Clock"; MARKETING_VERSION=0.6.0; CURRENT_PROJECT_VERSION=600; PRODUCT_NAME=ClockWidget; PRODUCT_MODULE_NAME=Snaptic; PRODUCT_BUNDLE_IDENTIFIER=app.snaptic.Snaptic.ClockWidget; SKIP_INSTALL=YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS="CLOCK_WIDGET"; OTHER_SWIFT_FLAGS="$(inherited) -package-name Snaptic";}; name=Debug;};
+CC000000000000000000000D = {isa=XCBuildConfiguration; buildSettings={APPLICATION_EXTENSION_API_ONLY=YES; CODE_SIGNING_ALLOWED=NO; GENERATE_INFOPLIST_FILE=YES; INFOPLIST_FILE=Info.plist; INFOPLIST_KEY_CFBundleDisplayName="Snaptic Clock"; MARKETING_VERSION=0.6.0; CURRENT_PROJECT_VERSION=600; PRODUCT_NAME=ClockWidget; PRODUCT_MODULE_NAME=Snaptic; PRODUCT_BUNDLE_IDENTIFIER=app.snaptic.Snaptic.ClockWidget; SKIP_INSTALL=YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS="CLOCK_WIDGET"; OTHER_SWIFT_FLAGS="$(inherited) -package-name Snaptic";}; name=Release;};
+CC0000000000000000000001 = {isa=PBXProject; buildConfigurationList=CC0000000000000000000006; compatibilityVersion="Xcode 14.0"; developmentRegion=en; knownRegions=(en, Base); mainGroup=CC0000000000000000000002; productRefGroup=CC0000000000000000000003; projectDirPath=""; projectRoot=""; targets=(CC0000000000000000000005);};
+}; rootObject=CC0000000000000000000001; }

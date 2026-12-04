@@ -21,7 +21,13 @@ import SnapticKit
     @Published var paths: [String: [SettingsRoute]] = [:] {
         didSet { remember() }
     }
-    @Published var openSheet: String?
+    @Published var openSheet: String? {
+        didSet {
+            if oldValue != nil, openSheet == nil {
+                DispatchQueue.main.async { [weak self] in self?.host?.settingsWindow.deliverClockWidget() }
+            }
+        }
+    }
     @Published var highlightedAnchor: String? {
         didSet { SettingsHighlight.shared.show(highlightedAnchor) }
     }
@@ -62,6 +68,7 @@ import SnapticKit
         SettingsRootID.displays: ("sun.max.fill", .blue),
         SettingsRootID.awake: ("cup.and.saucer.fill", .orange),
         SettingsRootID.hiddenIcons: ("eye.slash.fill", .teal),
+        SettingsRootID.clock: ("clock", .purple),
         SettingsRootID.dockPreviews: ("dock.rectangle", .green),
         SettingsRootID.permissions: ("hand.raised.fill", .blue),
         SettingsRootID.about: ("info.circle.fill", .gray),
@@ -226,7 +233,7 @@ import SnapticKit
         root = entry.root
         paths[entry.root] = []
         let off = moduleIsOff(entry.root)
-        let target = off ? SettingsIndex.masterSwitch(root: entry.root, in: ControlRegistry.tables) : entry.anchor
+        let target = off && entry.id != "clock.page.widget" ? SettingsIndex.masterSwitch(root: entry.root, in: ControlRegistry.tables) : entry.anchor
         let fallbacks = off ? [] : SettingsIndex.revealFallbacks(for: entry.anchor, in: ControlRegistry.tables)
         afterTurn(token) { shell in
             var pushed = false

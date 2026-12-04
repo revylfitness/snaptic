@@ -54,6 +54,26 @@ import SnapticKit
         window.makeKeyAndOrderFront(nil)
     }
 
+    private var pendingWidget = false
+    private var widgetKeyboardArmed = false
+    var allowsWidgetAction: Bool {
+        guard NSApp.currentEvent?.type == .keyDown || NSApp.currentEvent?.type == .keyUp else { return true }
+        return NSApp.currentEvent?.isARepeat == false && (!shell.externalOpenPending || widgetKeyboardArmed)
+    }
+    func requestClockWidget() { pendingWidget = true; deliverClockWidget() }
+    func deliverClockWidget() {
+        guard pendingWidget, let host, !host.modulesStore.value.needsOnboarding, window?.attachedSheet == nil,
+              NSApp.modalWindow == nil, shell.openSheet == nil else { return }
+        pendingWidget = false; widgetKeyboardArmed = false
+        show(page: "clock.page.widget", external: true)
+        // Leave initial keyboard focus on the content, never on the Enable Widget button.
+        window?.makeFirstResponder(nil)
+    }
+
+    func windowDidEndSheet(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in self?.deliverClockWidget() }
+    }
+
     func close() {
         window?.close()
     }
@@ -97,12 +117,14 @@ import SnapticKit
     /// `SettingsWindow`.)
     private func installEventMonitor() {
         guard eventMonitor == nil else { return }
-        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown]) { [weak self] event in
             let windowNumber = event.windowNumber
             MainActor.assumeIsolated {
                 guard let self, let window = self.window, window.isVisible, window.windowNumber == windowNumber
                 else { return }
-                self.shell.mouseDown()
+                if event.type == .keyDown {
+                    if event.keyCode == 48 && !event.isARepeat { self.widgetKeyboardArmed = true }
+                } else { self.shell.mouseDown() }
             }
             return event
         }
