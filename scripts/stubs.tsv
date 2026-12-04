@@ -706,7 +706,6 @@ Sources/Snaptic/Clock/ClockDesktop.swift	lead	L	-	-
 Sources/Snaptic/Clock/ClockModule.swift	lead	L	-	-
 Sources/Snaptic/Clock/ClockPage.swift	lead	L	-	-
 Sources/Snaptic/Clock/ClockPersistence.swift	lead	L	-	-
-Sources/Snaptic/Clock/ClockTopology.swift	lead	L	-	-
 Sources/Snaptic/Clock/Face/ClockFace.swift	lead	L	-	-
 Sources/Snaptic/Clock/Face/SnapticClockAppearance.swift	lead	L	-	-
 Sources/SnapticKit/Clock/ClockConfig.swift	lead	L	-	-

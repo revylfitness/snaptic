@@ -5,13 +5,9 @@ import SnapticKit
 struct ClockPage: View, ControlDeclaring {
     typealias Controls = ClockPageControls
     @ObservedObject var module: ClockModule
-    @State private var chosen: CGDirectDisplayID?
     @FocusState private var widgetFocus: Bool
     @ObservedObject private var highlight = SettingsHighlight.shared
     private var c: ClockConfig { module.config.value }
-    private var selected: ClockDesktop.Display? {
-        module.desktop.displays.first { $0.id == chosen } ?? module.desktop.displays.first(where: \.main) ?? module.desktop.displays.first
-    }
     private func field<T>(_ key: WritableKeyPath<ClockConfig, T>) -> Binding<T> {
         Binding(get: { c[keyPath: key] }, set: { v in module.edit { $0[keyPath: key] = v } })
     }
@@ -60,7 +56,7 @@ struct ClockPage: View, ControlDeclaring {
                 }
                 if !module.killed && !module.safe && (module.persistence.grant.master != true || c.mode == .widget) {
                     sharingControls
-                    Text(L("Sharing settings affect desktop clocks. Placed widgets remain visible.")).foregroundStyle(.secondary)
+                    Text(L("Sharing settings affect the desktop clock. Placed widgets remain visible.")).foregroundStyle(.secondary)
                 }
             } header: { Text(L("Clock surfaces")) }
             if module.persistence.grant.master == true && !module.killed && !module.safe && !module.persistence.holding {
@@ -84,70 +80,26 @@ struct ClockPage: View, ControlDeclaring {
             }
         }
     }
-    @ViewBuilder private var sharingControls: some View {
-            picker(L("Sharing & Recording"), Binding(get: { module.persistence.policy.sharing }, set: { module.sharing($0) }))
-                .modifier(SettingsAnchor(ControlID("clock.page.sharing")))
-            if module.persistence.policy.sharing == .privateOnly {
-                ForEach(module.desktop.displays) { d in
-                    if let key = d.privateKey {
-                        Toggle(d.screen.localizedName, isOn: Binding(get: { module.persistence.policy.allowed.contains(key) }, set: { on in
-                            var a = module.persistence.policy.allowed; if on { a.insert(key) } else { a.remove(key) }
-                            module.sharing(.privateOnly, allow: a)
-                        }))
-                    } else { Text(d.screen.localizedName + L(" · Cannot verify this as a private display.")).foregroundStyle(.secondary) }
-                }
-            }
+    private var sharingControls: some View {
+        picker(L("Sharing & Recording"), Binding(get: { module.currentSharing }, set: { module.sharing($0) }))
+            .modifier(SettingsAnchor(ControlID("clock.page.sharing")))
     }
     private var desktopSection: some View {
         Section {
-            Picker(L("Show on"), selection: Binding<ClockTarget?>(get: { c.target }, set: { choice in module.edit { $0.target = choice } })) {
-                if c.target == nil { Text(L("Choose a Display")).tag(nil as ClockTarget?) }
-                ForEach(ClockTarget.allCases, id: \.self) { t in Text(t.title).tag(Optional(t)) }
-            }
-            if c.target == .selected {
-                ForEach(module.desktop.displays) { d in
-                    if let key = d.original {
-                        Toggle(d.screen.localizedName, isOn: Binding(get: { c.selected.contains(key) }, set: { on in
-                            module.edit { if on { $0.selected.insert(key) } else { $0.selected.remove(key) } }
-                        }))
-                    } else { Text(d.screen.localizedName + L(" · Display needs identification")).foregroundStyle(.secondary) }
-                }
-                if module.desktop.missingOriginals {
-                    Button(L("Use Main Display for Now")) { module.desktop.useMain() }.disabled(!module.desktop.canSubstitute)
-                }
-            }
-            picker(L("Default layout"), field(\.layout))
-            if !module.desktop.displays.isEmpty {
-                Picker(L("Adjust display"), selection: Binding(get: { module.desktop.moving ?? selected?.id }, set: {
-                    chosen = $0
-                    if let id = $0, module.desktop.moving != nil { module.desktop.selectForMove(id) }
-                })) {
-                    ForEach(module.desktop.displays) { d in Text(d.screen.localizedName).tag(Optional(d.id)) }
-                }
-            }
-            if let key = selected?.placement {
-                Picker(L("Layout on this display"), selection: Binding<ClockLayout?>(get: { c.positions[key]?.layout }, set: { value in
-                    module.edit { $0.positions[key, default: ClockPosition()].layout = value }
-                })) {
-                    Text(L("Use Default")).tag(nil as ClockLayout?)
-                    ForEach(ClockLayout.allCases, id: \.self) { v in Text(v.title).tag(Optional(v)) }
-                }
-                picker(L("Position on this display"), Binding(get: { c.positions[key]?.anchor ?? c.anchor }, set: { v in
-                    module.edit { $0.positions[key, default: ClockPosition()].anchor = v; $0.positions[key]?.center = nil }
-                }))
-                Button(L("Apply This Position to All Displays")) {
-                    let anchor = c.positions[key]?.anchor ?? c.anchor
-                    module.edit { v in v.anchor = anchor; for k in Array(v.positions.keys) { v.positions[k]?.anchor = nil; v.positions[k]?.center = nil } }
-                }
+            Text(L("The desktop clock follows the main display."))
+            picker(L("Layout"), field(\.layout))
+            Picker(L("Position"), selection: field(\.positionPreset)) {
+                if c.positionPreset == nil { Text(L("Custom")).tag(ClockAnchor?.none) }
+                ForEach(ClockAnchor.allCases, id: \.self) { a in Text(a.title).tag(Optional(a)) }
             }
             HStack { Text(L("Size")); Spacer()
                 ForEach([20, 30, 45], id: \.self) { n in Button(n == 20 ? L("Small") : n == 30 ? L("Medium") : L("Large")) { module.edit { $0.width = Double(n)/100 } } }
             }
             SliderSetting(L("Custom width"), value: field(\.width), in: 0.10...0.80, step: 0.01, defaultValue: 0.30, format: .percent(of: 1), commit: .onRelease)
             SliderSetting(L("Opacity"), value: field(\.opacity), in: 0.40...1.0, step: 0.05, defaultValue: 1, format: .percent(of: 1), commit: .onRelease)
-            if module.desktop.moving == nil {
-                Button(L("Move Clock…")) { module.desktop.beginMove(selected?.id) }
-                    .disabled(!module.desktop.visibleIDs.contains(selected?.id ?? 0))
+            if !module.desktop.moving {
+                Button(L("Move Clock…")) { module.desktop.beginMove() }
+                    .disabled(module.desktop.count == 0)
             } else {
                 HStack {
                     ForEach(["←", "→", "↓", "↑"], id: \.self) { direction in
@@ -161,7 +113,7 @@ struct ClockPage: View, ControlDeclaring {
             }
             sharingControls
         } header: { Text(L("Desktop placement")) } footer: {
-            Text(L("Choose Hide All before sharing or changing displays. A clock on an allowed display is visible to anyone viewing that display. These controls do not hide a placed widget."))
+            Text(L("Choose Hide All before sharing or recording to remove the desktop clock. Placed widgets stay visible. Choose Show Normally to bring the desktop clock back."))
         }.modifier(SettingsAnchor(ControlID("clock.page.placement")))
     }
 }

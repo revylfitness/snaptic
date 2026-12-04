@@ -4,16 +4,7 @@ import SnapticKit
 
 /// Owned for the host's lifetime. A stopped desktop module does not own widget eligibility.
 @MainActor final class ClockPersistence {
-    struct Policy: Codable {
-        var version = 1
-        var sharing: ClockSharing
-        var allowed: Set<String> = []
-        var salt: Data
-        static func initial(_ sharing: ClockSharing) -> Self {
-            var rng = SystemRandomNumberGenerator()
-            return Self(sharing: sharing, salt: Data((0..<32).map { _ in UInt8.random(in: 0...255, using: &rng) }))
-        }
-    }
+    typealias Policy = ClockPresentationPolicy
     let identity: ClockIdentity?
     private let domain = ConfigStore<ClockConfig>.persistentDomainName
     private static let marker = "SnapticClockInitialized"
@@ -40,19 +31,13 @@ import SnapticKit
         first = clean && (fresh || knownOld)
         priorDamage = !first && (ClockGrant.master(in: prior?[ModuleHost.modulesKey] as? Data) == nil ||
             Self.decodeConfig(prior?[ClockConfig.key] as? Data)?.mode == nil)
-        if let saved = Self.decodePolicy(prior?[Self.policyKey] as? Data) { policy = saved }
+        if let saved = Policy.decode(prior?[Self.policyKey] as? Data) { policy = saved }
         else {
-            policy = .initial(first && prior?[Self.policyKey] == nil ? .normal : .hideAll)
+            policy = Policy(first && prior?[Self.policyKey] == nil ? .normal : .hideAll)
             policyFailure = !first || prior?[Self.policyKey] != nil
         }
     }
 
-    nonisolated static func decodePolicy(_ data: Data?) -> Policy? {
-        guard let data, data.count < 16384, let p = try? JSONDecoder().decode(Policy.self, from: data),
-              p.version == 1, p.salt.count == 32, p.allowed.count <= 64,
-              p.allowed.allSatisfy({ $0.count == 64 && $0.allSatisfy { "0123456789abcdef".contains($0) } }) else { return nil }
-        return p
-    }
     static func decodeConfig(_ bytes: Data?) -> ClockConfig? {
         guard let bytes, bytes.count <= ConfigStore<ClockConfig>.maxStoredBytes else { return nil }
         return (try? JSONDecoder().decode(ClockConfig.self, from: bytes))?.sanitized()
@@ -97,10 +82,10 @@ import SnapticKit
         policy = p; policyFailure = false; error = nil
         return true
     }
-    /// Never admit a cached allowlist after an externally deleted or malformed local policy.
+    /// A deleted or malformed setting must hide the clock until an explicit choice.
     func readPresentation(invalid: Bool = false) {
-        guard !invalid, let saved = Self.decodePolicy(read(Self.policyKey) as? Data) else {
-            policy.sharing = .hideAll; policy.allowed = []; policyFailure = true
+        guard !invalid, let saved = Policy.decode(read(Self.policyKey) as? Data) else {
+            policy.sharing = .hideAll; policyFailure = true
             error = L("Sharing settings need repair. Choose a sharing setting to resume.")
             return
         }

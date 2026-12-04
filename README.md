@@ -28,7 +28,7 @@ Snaptic 0.6 brings six optional Mac utilities into one native app. Turn on only 
 | **[Awake](#awake)** | Keeps your Mac awake for a while, until a time, while an app runs, or until downloads finish. No administrator password. |
 | **[Hidden Icons](#hidden-icons)** | Tucks the menu bar icons you don’t need behind an arrow. |
 | **[Dock Previews](#dock-previews)** | Point at an app in the Dock to see its windows, and click one to bring it forward. |
-| **[Clock](#clock)** | Add a BigClock face to the desktop or widget gallery. Choose where the desktop clock appears while sharing. |
+| **[Clock](#clock)** | Add a BigClock face to the desktop or widget gallery. Hide the desktop clock before sharing your screen. |
 
 Everything is included and nothing is behind a paywall. No accounts, telemetry, or analytics.
 
@@ -213,7 +213,7 @@ Dock Previews needs Accessibility to read the Dock. Window thumbnails also need 
 
 In Snaptic 0.6, open **Settings › Clock** and turn on **Use Clock**. The first clock appears at the top left of the main display. Choose **On the Desktop**, **As a Widget**, or **Both**. Control-click the desktop and choose **Edit Widgets** to add **Snaptic Clock**; **Edit Widget** changes just that instance.
 
-Before a meeting, choose **Sharing & Recording › Hide All** to remove the desktop clocks, or **Only on Private Displays** to leave them on monitors you explicitly allow. Sharing an allowed monitor shows its clock. Placed widgets follow macOS and remain visible. [Placement, sharing and scripts →](docs/guide.md#clock)
+The desktop clock follows the main display. Before a meeting or recording, choose **Sharing & Recording › Hide All** to remove it from your desktop. Choose **Show Normally** to bring it back. Placed widgets remain visible. [Placement, sharing and scripts →](docs/guide.md#clock)
 
 ## Settings
 

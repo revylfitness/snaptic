@@ -25,16 +25,18 @@ import SnapticKit
     var safe: Bool { host?.safeMode.isActive != false }
     var desktopEnabled: Bool {
         !killed && !safe && !persistence.holding && persistence.grant.master == true &&
-        persistence.grant.mode?.hasDesktop == true && config.value.target != nil
+        persistence.grant.mode?.hasDesktop == true
+    }
+    var currentSharing: ClockSharing {
+        config.value.mainDisplayApproved ? persistence.policy.sharing : .hideAll
     }
     var desktopReason: String {
         if killed { return "disabled" }; if persistence.holding { return "recovery" }
         if persistence.grant.master != true { return "off" }; if safe { return "paused" }
         if persistence.grant.mode?.hasDesktop != true { return "widget-only" }
-        if config.value.target == nil { return "select-display" }
-        if persistence.policy.sharing == .hideAll { return "hiddenForPresentation" }
+        if currentSharing == .hideAll { return "hiddenForPresentation" }
         if desktop.count > 0 { return "visible" }
-        return persistence.policy.sharing == .privateOnly ? "no-private-display" : "waiting"
+        return "waiting"
     }
     var statusText: String {
         switch desktopReason {
@@ -43,10 +45,8 @@ import SnapticKit
         case "off": return L("Clock is off.")
         case "paused": return L("Clock is paused in Safe Mode.")
         case "widget-only": return L("Only widgets are enabled.")
-        case "select-display": return L("Choose a desktop display to resume Clock.")
-        case "hiddenForPresentation": return L("All desktop clocks are hidden.")
-        case "no-private-display": return L("No selected display is allowed for private use.")
-        case "visible": return L("Desktop clocks visible: ") + String(desktop.count)
+        case "hiddenForPresentation": return L("The desktop clock is hidden.")
+        case "visible": return L("The desktop clock is visible on the main screen.")
         default: return L("Waiting for an eligible display or an unlocked desktop.")
         }
     }
@@ -63,7 +63,7 @@ import SnapticKit
             }) { rawObservers.append(watcher) }
         }
         if let policyObserver = DefaultsKeyObserver(key: ClockPersistence.policyKey, changedValue: { [weak self] raw in
-            let invalid = ClockPersistence.decodePolicy(raw as? Data) == nil
+            let invalid = ClockPresentationPolicy.decode(raw as? Data) == nil
             DispatchQueue.main.async {
                 guard let self, !self.closed else { return }
                 self.desktop.retire(); self.persistence.readPresentation(invalid: invalid); self.refresh(); self.changed()
@@ -80,7 +80,7 @@ import SnapticKit
         let previous = persistence.grant, reason = persistence.reason
         persistence.reconcile()
         if previous != persistence.grant || reason != persistence.reason || seenConfig != config.value {
-            desktop.clearTemporary(); seenConfig = config.value; refresh(); changed()
+            seenConfig = config.value; refresh(); changed()
         }
     }
     @objc private func timeChanged() {
@@ -110,8 +110,8 @@ import SnapticKit
         var m = host.modulesStore.value, c = config.value
         if let master { m.setEnabled(master, for: .clock) }
         if let mode { c.mode = mode }
-        if repair { m.setEnabled(false, for: .clock); c.mode = .desktop; if c.target == nil { c.target = .main } }
-        desktop.retire(); desktop.clearTemporary()
+        if repair { m.setEnabled(false, for: .clock); c.mode = .desktop }
+        desktop.retire()
         let ok = persistence.commit(modules: m, config: c, explicitRepair: repair)
         seenConfig = config.value; refresh(); changed()
         return ok
@@ -125,31 +125,37 @@ import SnapticKit
     func edit(_ mutate: (inout ClockConfig) -> Void) {
         guard let host, !killed, !safe, !persistence.holding else { return }
         var c = config.value; mutate(&c); c = c.sanitized()
-        if c.target != config.value.target || c.selected != config.value.selected { desktop.clearTemporary() }
         desktop.retire(); _ = persistence.commit(modules: host.modulesStore.value, config: c)
         seenConfig = config.value; refresh(); changed()
     }
-    func sharing(_ sharing: ClockSharing, allow: Set<String>? = nil) {
+    func sharing(_ choice: ClockSharing) {
         desktop.retire()
-        var p = persistence.policy; p.sharing = sharing
-        if let allow { p.allowed = allow }
-        _ = persistence.remember(p); refresh(); changed()
+        defer { refresh(); changed() }
+        if choice == .normal && !config.value.mainDisplayApproved {
+            guard let host, !killed, !safe, !persistence.holding else { return }
+            // Store Hide All first: an interrupted upgrade from a selected monitor must never reveal the main screen.
+            guard persistence.remember(.init(.hideAll)) else { return }
+            var c = config.value; c.mainDisplayApproved = true
+            guard persistence.commit(modules: host.modulesStore.value, config: c) else { return }
+            seenConfig = config.value
+        }
+        _ = persistence.remember(.init(choice))
     }
     func restoreLook() {
         edit { c in let defaults = ClockConfig(); c.look = defaults.look; c.width = defaults.width; c.opacity = defaults.opacity
-            c.anchor = defaults.anchor; c.layout = defaults.layout; c.positions = [:] }
+            c.anchor = defaults.anchor; c.layout = defaults.layout; c.center = nil }
     }
     @discardableResult func applyBackup(modules m: ModulesConfig, config c: ClockConfig) -> Bool {
-        desktop.retire(); desktop.clearTemporary()
+        desktop.retire()
         guard !(killed || safe) || ClockGrant(master: m.isEnabled(.clock), mode: c.mode).onlyRevokes(persistence.grant) else { refresh(); return false }
         let ok = persistence.commit(modules: m, config: c); seenConfig = config.value; refresh(); changed(); return ok
     }
     @discardableResult func resetAll() -> Bool {
         guard let host else { return false }
-        desktop.retire(); desktop.clearTemporary()
-        let restrictive = persistence.policy.sharing != .normal || persistence.holding
+        desktop.retire()
+        let restrictive = currentSharing != .normal || persistence.holding
         var m = ModulesConfig(); m.setEnabled(false, for: .clock)
-        guard persistence.remember(.initial(restrictive ? .hideAll : .normal)),
+        guard persistence.remember(.init(restrictive ? .hideAll : .normal)),
               persistence.commit(modules: m, config: ClockConfig(), explicitRepair: true) else { changed(); return false }
         host.modulesStore.flush(); changed(); return true
     }
@@ -160,7 +166,7 @@ import SnapticKit
             guard r.arguments.isEmpty || r.arguments == ["--json"] else { return .failure(ControlExit.usage, "clock status [--json]") }
             let data: [String: Any] = ["mode": self.config.value.mode?.rawValue ?? "unknown",
                                        "desktopState": self.desktopReason, "desktopWindowCount": self.desktop.count,
-                                       "moveActive": self.desktop.moving != nil, "widgetEligibility": self.persistence.reason.rawValue]
+                                       "moveActive": self.desktop.moving, "widgetEligibility": self.persistence.reason.rawValue]
             if r.json || !r.arguments.isEmpty, let bytes = try? JSONSerialization.data(withJSONObject: data, options: .sortedKeys) {
                 return .ok(String(decoding: bytes, as: UTF8.self))
             }
@@ -189,13 +195,13 @@ import SnapticKit
             MenuKit.toggle(mode.title, isOn: mode == config.value.mode, enabled: !safe) { [weak self] in _ = self?.change(master: nil, mode: mode) }
         }
         items.append(MenuKit.separator())
-        if desktop.moving != nil {
+        if desktop.moving {
             items.append(MenuKit.action(L("Done Moving Clock")) { [weak self] in self?.desktop.endMove(true) })
         } else {
             items.append(MenuKit.action(L("Move Clock…"), enabled: desktop.count > 0) { [weak self] in self?.desktop.beginMove() })
         }
         items.append(MenuKit.submenu(L("Sharing & Recording"), ClockSharing.allCases.map { p in
-            MenuKit.toggle(p.title, isOn: persistence.policy.sharing == p) { [weak self] in self?.sharing(p) }
+            MenuKit.toggle(p.title, isOn: currentSharing == p) { [weak self] in self?.sharing(p) }
         }))
         items.append(MenuKit.action(L("Clock Settings…")) { [weak self] in self?.host?.openSettings(page: SettingsRootID.clock) })
         return items

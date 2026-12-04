@@ -38,85 +38,88 @@ package enum ClockAnchor: String, ClockOption {
         return ClockCenter(x: Double(i % 3) / 2, y: Double(2 - i / 3) / 2)
     }
 }
-package enum ClockTarget: String, ClockOption {
-    case main, all, selected
-    package var title: String {
-        switch self { case .main: return "Main Display"; case .all: return "All Displays"; case .selected: return "Selected Displays" }
-    }
-}
 package enum ClockSharing: String, ClockOption {
-    case normal, privateOnly, hideAll
-    package var title: String {
-        switch self { case .normal: return "Show Normally"; case .privateOnly: return "Only on Private Displays"; case .hideAll: return "Hide All" }
+    case normal, hideAll
+    package var title: String { self == .normal ? "Show Normally" : "Hide All" }
+}
+
+/// Presentation is local to this Mac. A monitor-specific preview preference is never permission to show on main.
+package struct ClockPresentationPolicy: Encodable {
+    private let version = 2
+    package var sharing: ClockSharing
+    package init(_ sharing: ClockSharing) { self.sharing = sharing }
+    private struct Stored: Decodable {
+        let version: Int, sharing: String
+        let allowed: Set<String>?, salt: Data?
+    }
+    package static func decode(_ data: Data?) -> Self? {
+        guard let data, data.count < 16384, let p = try? JSONDecoder().decode(Stored.self, from: data) else { return nil }
+        switch p.version {
+        case 1:
+            guard p.salt?.count == 32, let allowed = p.allowed, allowed.count <= 64,
+                  allowed.allSatisfy({ $0.count == 64 && $0.allSatisfy { "0123456789abcdef".contains($0) } }) else { return nil }
+            if p.sharing == "privateOnly" { return Self(.hideAll) }
+        case 2: guard p.allowed == nil, p.salt == nil else { return nil }
+        default: return nil
+        }
+        return ClockSharing(rawValue: p.sharing).map(Self.init)
     }
 }
 package struct ClockCenter: Codable, Equatable, Sendable {
     package var x: Double, y: Double
     package init(x: Double, y: Double) { self.x = min(1,max(0,x)); self.y = min(1,max(0,y)) }
 }
-package struct ClockPosition: Codable, Equatable, Sendable {
-    package var anchor: ClockAnchor?
-    package var center: ClockCenter?
-    package var layout: ClockLayout?
-    package init() {}
-}
-/// One Move session. Only Done applies its edits; a temporary main display never enters the saved layout.
-package struct ClockMoveDraft {
-    package private(set) var positions: [String: ClockCenter] = [:]
-    package private(set) var temporary: ClockCenter?
-    package init() {}
-    package mutating func stage(_ center: ClockCenter, key: String?, isTemporary: Bool) {
-        if isTemporary { temporary = center }
-        else if let key { positions[key] = center }
-    }
-    package func apply(to config: inout ClockConfig) {
-        for (key, center) in positions { config.positions[key, default: ClockPosition()].center = center }
-    }
-}
 package struct ClockConfig: ConfigModel {
     package static let key = "SnapticClockV1"
     package static let exportedKeys = ["mode","look","width","opacity","layout","anchor"]
     // Nil means damaged/unknown; never treat unreadable admission fields as a grant.
     package var mode: ClockMode? = .desktop
-    package var target: ClockTarget? = .main
+    package var mainDisplayApproved = true
     package var look = ClockLook()
     package var width = 0.30, opacity = 1.0
     package var layout: ClockLayout = .wide
     package var anchor: ClockAnchor = .topLeft
-    package var selected: Set<String> = []
-    package var positions: [String: ClockPosition] = [:]
+    package var center: ClockCenter?
+    /// A saved drag has no selected preset, so even the previous preset can be selected again.
+    package var positionPreset: ClockAnchor? {
+        get { center == nil ? anchor : nil }
+        set { if let newValue { anchor = newValue; center = nil } }
+    }
     package init() {}
-    private enum CodingKeys: String, CodingKey { case mode, target, look, width, opacity, layout, anchor, selected, positions }
+    private enum CodingKeys: String, CodingKey { case mode, mainDisplayApproved, look, width, opacity, layout, anchor, center }
+    private enum LegacyKeys: String, CodingKey { case target }
     package init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        mode = try? c.decode(ClockMode.self, forKey: .mode); target = try? c.decode(ClockTarget.self, forKey: .target)
+        mode = try? c.decode(ClockMode.self, forKey: .mode)
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        let oldTarget = try? legacy.decode(String.self, forKey: .target)
+        let permitted = oldTarget == "main" || oldTarget == "all"
+        mainDisplayApproved = c.contains(.mainDisplayApproved) ?
+            c.lossy(.mainDisplayApproved, false) && (!legacy.contains(.target) || permitted) : permitted
         look = c.lossy(.look, ClockLook()); width = c.lossy(.width, 0.30); opacity = c.lossy(.opacity, 1.0)
         layout = c.lossy(.layout, .wide); anchor = c.lossy(.anchor, .topLeft)
-        selected = c.lossy(.selected, []); positions = c.lossy(.positions, [:])
+        center = try? c.decode(ClockCenter.self, forKey: .center)
     }
     package func sanitized() -> Self {
         var v = self
         v.width = width.isFinite ? min(0.80,max(0.10,width)) : 0.30
         v.opacity = opacity.isFinite ? min(1,max(0.40,opacity)) : 1
-        func valid(_ key: String) -> Bool { key.count == 64 && key.allSatisfy { "0123456789abcdef".contains($0) } }
-        v.selected = Set(selected.filter(valid).sorted().prefix(64))
-        v.positions = Dictionary(uniqueKeysWithValues: positions.keys.filter(valid).sorted().prefix(64).compactMap { k in
-            guard var p = positions[k] else { return nil }
-            if let c = p.center { p.center = ClockCenter(x:c.x,y:c.y) }
-            return (k,p)
-        })
+        if let center { v.center = ClockCenter(x: center.x, y: center.y) }
         return v
     }
     package static func eligibility(master: Bool?, mode: ClockMode?, killed: Bool, safeMode: Bool) -> ClockEligibility {
         if killed { return .disabled }; guard let master else { return .setup }; if !master { return .off }
         guard let mode else { return .setup }; if safeMode { return .paused }; return mode.hasWidget ? .active : .desktopOnly
     }
-    package func frame(visible: ClockRect, screen: ClockRect, position: ClockPosition?) -> ClockRect {
+    package func allowsDesktop(on display: UInt32, main: UInt32, sharing: ClockSharing) -> Bool {
+        mainDisplayApproved && sharing == .normal && main != 0 && display == main
+    }
+    package func frame(visible: ClockRect, screen: ClockRect) -> ClockRect {
         let inset = min(16, max(0,min(visible.width,visible.height)/2))
         let area = visible.insetBy(dx:inset,dy:inset)
-        let ratio: Double = (position?.layout ?? layout).stacked(on:screen) ? 1 : 2
+        let ratio: Double = layout.stacked(on:screen) ? 1 : 2
         let w = max(0,min(visible.width * width, area.width, area.height * ratio)), h = w/ratio
-        let a = (position?.anchor ?? anchor).unit, center = position?.center
+        let a = anchor.unit
         let x = center.map { visible.minX + $0.x*visible.width-w/2 } ?? (area.minX + (area.width-w)*a.x)
         let y = center.map { visible.minY + $0.y*visible.height-h/2 } ?? (area.minY + (area.height-h)*a.y)
         return ClockRect(x:min(area.maxX-w,max(area.minX,x)), y:min(area.maxY-h,max(area.minY,y)),width:w,height:h)

@@ -39,7 +39,7 @@ final class ClockIntegrationRulesTests: XCTestCase {
         XCTAssertEqual(ClockGrant.master(in: data), true)
         let raw = Data(#"{"mode":"both","target":"bad","width":99,"opacity":-1}"#.utf8)
         let c = try JSONDecoder().decode(ClockConfig.self, from: raw).sanitized()
-        XCTAssertNil(c.target); XCTAssertEqual(c.mode, .both); XCTAssertEqual(c.width, 0.8); XCTAssertEqual(c.opacity, 0.4)
+        XCTAssertFalse(c.mainDisplayApproved); XCTAssertEqual(c.mode, .both); XCTAssertEqual(c.width, 0.8); XCTAssertEqual(c.opacity, 0.4)
         XCTAssertNil(try JSONDecoder().decode(ClockConfig.self, from: Data("{}".utf8)).mode)
     }
     func testInterruptedGrantsCannotRecoverWithoutConsentReceipt() {
@@ -66,9 +66,9 @@ final class ClockIntegrationRulesTests: XCTestCase {
         var c = ClockConfig()
         let display = ClockRect(x: -1280, y: -350, width: 1280, height: 800)
         let usable = ClockRect(x: -1250, y: -330, width: 1250, height: 740)
-        XCTAssertEqual(c.frame(visible: usable, screen: display, position: nil), ClockRect(x: -1234, y: 206.5, width: 375, height: 187.5))
-        var p = ClockPosition(); p.center = ClockCenter(x: 0, y: 0); p.layout = .stacked
-        XCTAssertEqual(c.frame(visible: usable, screen: display, position: p), ClockRect(x: -1234, y: -314, width: 375, height: 375))
+        XCTAssertEqual(c.frame(visible: usable, screen: display), ClockRect(x: -1234, y: 206.5, width: 375, height: 187.5))
+        c.center = ClockCenter(x: 0, y: 0); c.layout = .stacked
+        XCTAssertEqual(c.frame(visible: usable, screen: display), ClockRect(x: -1234, y: -314, width: 375, height: 375))
         c.layout = .auto
         XCTAssertFalse(c.layout.stacked(on: display))
         XCTAssertTrue(c.layout.stacked(on: ClockRect(x: 0, y: 0, width: 800, height: 1280)))
@@ -82,40 +82,81 @@ final class ClockIntegrationRulesTests: XCTestCase {
         XCTAssertEqual(minutes.count, 240); XCTAssertEqual(cal.component(.hour, from: minutes[1]), 3)
         XCTAssertEqual(minutes[239].timeIntervalSince(minutes[0]), 239*60)
     }
-    func testOneMoveDraftCommitsBothScreensAndNeverPersistsTemporaryMain() {
-        var config = ClockConfig()
-        let left = String(repeating: "a", count: 64), right = String(repeating: "b", count: 64)
-        config.positions[left, default: ClockPosition()].layout = .stacked
-        let original = config
-        var draft = ClockMoveDraft()
-        let a = ClockCenter(x: 0.2, y: 0.3), b = ClockCenter(x: 0.8, y: 0.7)
-        draft.stage(a, key: left, isTemporary: false)
-        draft.stage(a, key: right, isTemporary: false)
-        draft.stage(b, key: right, isTemporary: false)
-        draft.stage(b, key: "temporary-main", isTemporary: true)
-        XCTAssertEqual(original, config)
-        var committed = config
-        draft.apply(to: &committed)
-        XCTAssertEqual(committed.positions[left]?.center, a)
-        XCTAssertEqual(committed.positions[left]?.layout, .stacked)
-        XCTAssertEqual(committed.positions[right]?.center, b)
-        XCTAssertNil(committed.positions["temporary-main"])
-        XCTAssertEqual(draft.temporary, b)
-        draft = ClockMoveDraft()
-        draft.apply(to: &config)
-        XCTAssertEqual(original, config)
+    func testOnlyTheCurrentMainDisplayCanShowADesktopClock() {
+        let c = ClockConfig(), connected: [UInt32] = [7, 12]
+        for main in connected {
+            XCTAssertEqual(connected.filter { c.allowsDesktop(on: $0, main: main, sharing: .normal) }, [main])
+            XCTAssertFalse(connected.contains { c.allowsDesktop(on: $0, main: main, sharing: .hideAll) })
+        }
+        XCTAssertFalse(c.allowsDesktop(on: 0, main: 0, sharing: .normal))
+        XCTAssertEqual(ClockConfig.eligibility(master: true, mode: .both, killed: false, safeMode: false), .active)
     }
-    func testPortableBackupAndSeparateLooks() throws {
-        var c = ClockConfig(); c.selected = [String(repeating:"a", count:64)]; c.target = .selected; c.look.nightMode = true
+    func testRestrictedLegacyTargetsCannotMoveToMainOnUpgrade() throws {
+        let decoder = JSONDecoder()
+        for target in ["selected", "invalid", "main", "all"] {
+            let bytes = try JSONSerialization.data(withJSONObject: ["mode": "both", "target": target])
+            let c = try decoder.decode(ClockConfig.self, from: bytes)
+            XCTAssertEqual(c.allowsDesktop(on: 7, main: 7, sharing: .normal), ["main", "all"].contains(target))
+        }
+        for raw in [#"{"mode":"both"}"#, #"{"mode":"both","target":null}"#,
+                    #"{"mode":"both","mainDisplayApproved":1}"#,
+                    #"{"target":"selected","mainDisplayApproved":true}"#,
+                    #"{"target":"main","mainDisplayApproved":false}"#] {
+            var c = try decoder.decode(ClockConfig.self, from: Data(raw.utf8))
+            c = try decoder.decode(ClockConfig.self, from: JSONEncoder().encode(c))
+            XCTAssertFalse(c.allowsDesktop(on: 7, main: 7, sharing: .normal))
+            c.mainDisplayApproved = true
+            XCTAssertFalse(c.allowsDesktop(on: 7, main: 7, sharing: .hideAll))
+            XCTAssertTrue(c.allowsDesktop(on: 7, main: 7, sharing: .normal))
+        }
+    }
+    func testOldPrivateOnlyAndDamagedPresentationRecordsNeverDraw() throws {
+        let c = ClockConfig(), salt = Data(repeating: 1, count: 32).base64EncodedString()
+        func policy(_ object: [String: Any]) throws -> ClockSharing? {
+            ClockPresentationPolicy.decode(try JSONSerialization.data(withJSONObject: object))?.sharing
+        }
+        for (old, expected) in [("privateOnly", ClockSharing.hideAll), ("hideAll", .hideAll), ("normal", .normal)] {
+            XCTAssertEqual(try policy(["version": 1, "sharing": old, "salt": salt, "allowed": [String(repeating: "a", count: 64)]]), expected)
+        }
+        for invalid: [String: Any] in [[:], ["version": 1, "sharing": "normal"],
+              ["version": 1, "sharing": "normal", "salt": salt, "allowed": ["bad"]],
+              ["version": 2, "sharing": "privateOnly"], ["version": 2, "sharing": "normal", "allowed": []],
+              ["version": 3, "sharing": "normal"]] {
+            let sharing = try policy(invalid)
+            XCTAssertNil(sharing); XCTAssertFalse(c.allowsDesktop(on: 7, main: 7, sharing: sharing ?? .hideAll))
+        }
+        for choice in ClockSharing.allCases {
+            let bytes = try JSONEncoder().encode(ClockPresentationPolicy(choice))
+            let record = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            XCTAssertEqual(Set(record.keys), ["version", "sharing"])
+            XCTAssertEqual(ClockPresentationPolicy.decode(bytes)?.sharing, choice)
+        }
+    }
+    func testCustomPositionFitsNewMainScreenAndCanReturnToSamePreset() throws {
+        var c = try JSONDecoder().decode(ClockConfig.self, from: Data(#"{"center":{"x":1.9,"y":-1}}"#.utf8)).sanitized()
+        let screen = ClockRect(x: 0, y: 0, width: 800, height: 1200)
+        XCTAssertEqual(c.center, ClockCenter(x: 1, y: 0))
+        XCTAssertNil(c.positionPreset)
+        XCTAssertEqual(c.frame(visible: screen, screen: screen), ClockRect(x: 544, y: 16, width: 240, height: 120))
+        c.positionPreset = .topLeft
+        XCTAssertNil(c.center); XCTAssertEqual(c.positionPreset, .topLeft)
+        XCTAssertEqual(c.frame(visible: screen, screen: screen), ClockRect(x: 16, y: 1064, width: 240, height: 120))
+    }
+    func testPortableBackupCannotGrantMainDisplayConsentOrReplaceACustomPosition() throws {
+        var c = ClockConfig(); c.mainDisplayApproved = false; c.center = ClockCenter(x: 0.42, y: 0.63); c.look.nightMode = true
         let before = try JSONEncoder().encode(c)
         let data = try XCTUnwrap(KitBackup.makeDocument(sections: [KitBackup.clockSection: before], created: "today", appVersion: "0.6.0"))
         let sections = try KitBackup.parseDocument(data).get()
         let portable = try XCTUnwrap(sections["clock"])
         let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: portable) as? [String: Any]).keys
         XCTAssertEqual(Set(keys), Set(ClockConfig.exportedKeys))
-        let merged = try XCTUnwrap(KitBackup.merge(current: before, imported: Data(#"{"look":{"style":"solid"}}"#.utf8), section: "clock"))
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        document["sections"] = ["clock": ["mainDisplayApproved": true, "target": "all", "sharing": "normal",
+                                         "center": ["x": 0, "y": 0], "look": ["style": "solid"]]] as [String: Any]
+        let imported = try KitBackup.parseDocument(JSONSerialization.data(withJSONObject: document)).get()
+        let merged = try XCTUnwrap(KitBackup.merge(current: before, imported: XCTUnwrap(imported["clock"]), section: "clock"))
         let saved = try JSONDecoder().decode(ClockConfig.self, from: merged)
-        XCTAssertEqual(saved.target, .selected); XCTAssertEqual(saved.selected, c.selected)
+        XCTAssertFalse(saved.allowsDesktop(on: 7, main: 7, sharing: .normal)); XCTAssertEqual(saved.center, c.center)
         XCTAssertTrue(saved.look.nightMode); XCTAssertEqual(saved.look.style, .solid)
     }
 }
