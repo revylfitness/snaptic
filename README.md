@@ -305,4 +305,6 @@ Found a bug? Copy the report from **Displays › Display Information** (or run `
 
 Snaptic is written from scratch in Swift by revyl fitness technology, Inc. It isn’t affiliated with or derived from AltTab, BetterDisplay, MonitorControl, Lunar, Amphetamine, or Insomnia; it’s an independent take on the same ideas. Hidden Icons follows the design of [Hidden Bar](https://github.com/dwarvesf/hidden) (MIT) in its own code, and isn’t affiliated with it either. Dock Previews follows ideas from [DockDoor](https://github.com/ejbills/DockDoor) (GPL-3.0) in its own code; it shares no code with it and isn’t affiliated with it. Third-party credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+Snaptic’s sister app, [Ornetic](https://revylfitness.github.io/ornetic/), manages Claude Code and Codex accounts, shared tools, and plugins on Mac.
+
 Released under the [MIT License](LICENSE).
